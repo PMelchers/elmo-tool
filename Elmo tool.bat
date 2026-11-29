@@ -1,8 +1,11 @@
 @echo off
 setlocal enabledelayedexpansion
-rem Starts Elmo tool: checks that Python works, installs Pillow once, starts the helper (server.py), opens the app window.
+rem Starts Elmo tool: checks that Python works, installs Pillow once, installs the app on this PC once
+rem (%LOCALAPPDATA%\Programs\Elmo tool, with an "Elmo tool" shortcut on the desktop and in the Start menu),
+rem then starts the helper (server.py), which opens the app window. After that the shortcut is all you need.
 rem Without Python it explains how to install it, or opens the app in limited mode (index.html straight from disk).
 set "PORT=47615"
+if defined FB_PORT set "PORT=%FB_PORT%"
 set "HERE=%~dp0"
 
 rem ---- find a Python that really works (the Microsoft Store "python" shortcut does not count) ----
@@ -25,15 +28,21 @@ rem Pillow turns the game's .dds pictures into images the app can show. Installe
 	%PYC% -m pip install --user --quiet pillow
 )
 
+rem Install on this PC (only the first time) and make the shortcuts. Prints the folder to start the app from.
+set "APPDIR="
+for /f "usebackq delims=" %%D in (`%PYC% "%HERE%install.py"`) do set "APPDIR=%%D"
+if not defined APPDIR set "APPDIR=%HERE%."
+
+rem --open: the helper opens the app window itself (or only the window when the helper already runs)
 set "URL="
-start "" /B "%PYW%" "%HERE%server.py"
+start "" /B "%PYW%" "%APPDIR%\server.py" --open
 for /L %%I in (1,1,20) do (
 	if not defined URL (
 		curl -s -o nul http://127.0.0.1:%PORT%/api/hello && set "URL=http://127.0.0.1:%PORT%/"
 		if not defined URL ping -n 2 127.0.0.1 >nul
 	)
 )
-if defined URL goto openapp
+if defined URL exit /b
 goto limited
 
 :nopython

@@ -73,6 +73,19 @@ window.FB_MOCK = (function () {
 		'}',
 		''].join('\n');
 	const GENERIC_MIOS = 'generic_test_organization = {\n\tequipment_type = { armor }\n\ttrait = { token = gen_t1 name = gen_t1 position = { x = 1 y = 0 } equipment_bonus = { hard_attack = 0.05 } }\n}\n';
+	const DOCTRINES = `elmo_rifles = {
+	track = infantry
+	name = SUB_ELMO_RIFLES
+	icon = GFX_elmo_rifles
+	xp_cost = 50
+	xp_type = army
+	category_all_infantry = { max_organisation = 5 }
+	rewards = {
+		drill = { mastery = 150 planning_speed = 0.1 }
+		volley = { enable_tactic = tactic_volley category_all_infantry = { soft_attack = 0.05 } }
+	}
+}
+`;
 	async function make() {
 		const root = new MDir('my_hoi4_mod');
 		const put = (path, text) => {
@@ -87,8 +100,13 @@ window.FB_MOCK = (function () {
 		put('common/military_industrial_organization/organizations/test_mios.txt', MIOS);
 		put('common/military_industrial_organization/organizations/generic_mios.txt', GENERIC_MIOS);
 		put('localisation/english/mio_l_english.yml', String.fromCharCode(0xFEFF) + 'l_english:\n GER_test_organization:0 "Test Works"\n GER_t1:0 "Better Guns"\n');
+		put('common/doctrines/subdoctrines/land/elmo_infantry.txt', DOCTRINES);
+		put('localisation/english/elmo_doctrines_l_english.yml', String.fromCharCode(0xFEFF) + `l_english:
+ SUB_ELMO_RIFLES:0 "Elmo Rifles"
+ elmo_rifles_drill:0 "Drill Sergeants"
+`);
 		window.__root = root;
 		return root;
 	}
-	return { make, dump, MDir, MFile, SPIRITS, MIOS, GENERIC_MIOS };
+	return { make, dump, MDir, MFile, SPIRITS, MIOS, GENERIC_MIOS, DOCTRINES };
 })();

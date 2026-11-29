@@ -13,7 +13,7 @@ Safety:
   * stops by itself hours after the app window was closed
 Standard library only. Start with: pythonw server.py
 """
-import http.server, io, json, os, pathlib, re, secrets, subprocess, sys, threading, time, urllib.parse, urllib.request, zipfile
+import http.server, io, json, os, pathlib, re, secrets, socket, subprocess, sys, threading, time, urllib.parse, urllib.request, zipfile
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get('FB_PORT', '47615'))
@@ -593,19 +593,63 @@ def watchdog():
             os._exit(0)
 
 
+class Server(http.server.ThreadingHTTPServer):
+    """Claims the port for itself. Windows otherwise lets a second helper bind the same port (SO_REUSEADDR), and then
+    two helpers with different tokens answer at random instead of the second one seeing that one already runs."""
+    allow_reuse_address = os.name != 'nt'
+
+    def server_bind(self):
+        if os.name == 'nt' and hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def open_window(url):
+    """Opens the app in its own window (Edge or Chrome app mode), else in the default browser."""
+    if os.environ.get('FB_NO_WINDOW'):          # tests: say what would open instead of opening it
+        print('OPEN', url, flush=True)
+        return
+    if os.name == 'nt':
+        env = os.environ
+        for exe in (os.path.join(env.get('ProgramFiles(x86)', ''), 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+                    os.path.join(env.get('ProgramFiles', ''), 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+                    os.path.join(env.get('ProgramFiles', ''), 'Google', 'Chrome', 'Application', 'chrome.exe'),
+                    os.path.join(env.get('LOCALAPPDATA', ''), 'Google', 'Chrome', 'Application', 'chrome.exe')):
+            if os.path.isfile(exe):
+                subprocess.Popen([exe, '--app=' + url, '--window-size=1500,900'], close_fds=True)
+                return
+    import webbrowser
+    webbrowser.open(url)
+
+
+def helper_running():
+    try:
+        with urllib.request.urlopen('http://127.0.0.1:%d/api/hello' % PORT, timeout=3) as r:
+            return json.loads(r.read().decode('utf-8')).get('app') == 'focusbuilder'
+    except (OSError, ValueError):
+        return False
+
+
 def main():
+    # --open (used by the desktop / Start menu shortcut): also open the app window, or only that when it already runs
+    want_window = '--open' in sys.argv[1:]
+    url = 'http://127.0.0.1:%d/' % PORT
     httpd = None
     tries = 40 if os.environ.get('FB_RESTART') else 1   # after an update the old helper needs a moment to let go of the port
     for i in range(tries):
         try:
-            httpd = http.server.ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
+            httpd = Server(('127.0.0.1', PORT), Handler)
             break
         except OSError:
             if i + 1 < tries:
                 time.sleep(0.25)
     if httpd is None:
+        if want_window and helper_running():
+            open_window(url)   # already running: just open another window
         sys.exit(0)            # already running: the launcher just opens the app
     threading.Thread(target=watchdog, daemon=True).start()
+    if want_window:
+        threading.Timer(0.2, open_window, args=(url,)).start()
     httpd.serve_forever()
 
 

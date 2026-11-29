@@ -105,6 +105,7 @@ const REAL = [
 	'\toverride_trait = { token = wide_tracks position = { x=0 y=0 } }',
 	'\tremove_trait = { old_guns }',
 	'\tadd_trait = { token = GER_hoesch name = GER_hoesch special_trait_background = yes position = { x=@hoesch_X y=@hoesch_Y } any_parent = { wide_tracks extinguishers } }',
+	'\tadd_trait = { token = GER_rel position = { x=1 y=1 } relative_position_id = wide_tracks all_parents = { wide_tracks } mutually_exclusive = { extinguishers } }',
 	'}',
 	''].join('\n');
 const REAL_LOC = { GER_porsche_organization: '$porsche$', porsche: 'Porsche', wide_tracks: 'Wide Tracks', mio_header_chassis: 'Chassis' };
@@ -127,6 +128,7 @@ test('game-style organizations: template, overrides, removed and added traits, @
 	assert.ok(t.GER_hoesch.special);
 	assert.deepEqual(t.GER_hoesch.parents, [['wide_tracks', 'extinguishers']]);
 	assert.deepEqual(FB.mios.headersOf(p), [{ text: 'Chassis', x: 1 }]);
+	assert.deepEqual([t.GER_rel.x, t.GER_rel.y], [1, 1], 'relative to a template trait');
 	assert.equal(FB.mios.bonusText(Object.values(t).find((x) => x.initial)), '+5% armor value, -10% reliability');
 });
 
@@ -136,4 +138,17 @@ test('the editor reads add_trait with @variable positions and writes it back as 
 	const f = pr.focuses.find((x) => x.id === 'GER_hoesch');
 	assert.deepEqual([f.x, f.y], [3, 2]);
 	assert.match(FB.gen.mioBlock(pr), /\tadd_trait = \{\n\t\ttoken = GER_hoesch/);
+});
+
+test('editing a trait that links to template traits keeps those links when saved', () => {
+	const tree = FB.importer.parseMioFile(REAL, 'x.txt').find((x) => x.id === 'GER_porsche_organization');
+	const pr = FB.migrate(FB.importer.buildMioProject(tree, {}).project);
+	const hoesch = pr.focuses.find((x) => x.id === 'GER_hoesch'), rel = pr.focuses.find((x) => x.id === 'GER_rel');
+	assert.deepEqual(hoesch.extParents, [['wide_tracks', 'extinguishers']]);
+	assert.deepEqual([rel.relExt, rel.x, rel.y], ['wide_tracks', 1, 1], 'position kept relative');
+	hoesch.x = 5; rel.y = 2; rel.bonuses.equipment_bonus.push({ k: 'reliability', v: 0.05 });
+	const out = FB.withProj(pr, () => FB.gen.mioBlock(pr));
+	assert.match(out, /token = GER_hoesch[\s\S]*?position = \{ x = 5 y = 2 \}[\s\S]*?any_parent = \{ wide_tracks extinguishers \}/);
+	assert.match(out, /token = GER_rel[\s\S]*?position = \{ x = 1 y = 2 \}\n\t\trelative_position_id = wide_tracks\n\t\tall_parents = \{ wide_tracks \}\n\t\tmutually_exclusive = \{ extinguishers \}/);
+	assert.match(out, /special_trait_background = yes/, 'other lines kept');
 });

@@ -452,6 +452,7 @@
 		if (FB.designer) FB.designer.init();
 		if (FB.templates) FB.templates.init();
 		if (FB.mios) FB.mios.init();
+		if (FB.doctrines) FB.doctrines.init();
 		if (FB.guides) FB.guides.init();
 		FB.on('devmode', () => { if (FB.ui.refreshMod) FB.ui.refreshMod(true); });
 		FB.on('ws', () => { if (FB.ui.refreshMod) FB.ui.refreshMod(true); renderList(); });

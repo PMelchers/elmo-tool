@@ -4,7 +4,7 @@ Build Hearts of Iron IV focus trees visually, without writing code, and export t
 
 ## Start
 
-Double-click **Elmo tool.bat** (or the *Elmo tool* shortcut on the desktop). It opens the app in its own window using Edge or Chrome. Nothing to install, works offline. You can also just open `index.html` in a browser. Your work is saved automatically in the browser; use **Save** to keep a `.json` project file and **Open** to load it again.
+The first time, double-click **Elmo tool.bat**. It installs Elmo tool on your PC (in `%LOCALAPPDATA%\Programs\Elmo tool`) and puts an **Elmo tool** icon on your desktop and in the Start menu. From then on just click that icon: the app opens in its own window (Edge or Chrome), without a black console window. You can delete the folder you downloaded; the installed copy updates itself. If the icon ever stops working (for example after installing a new Python), double-click **Elmo tool.bat** again to repair it. Works offline. You can also just open `index.html` in a browser. Your work is saved automatically in the browser; use **Save** to keep a `.json` project file and **Open** to load it again.
 
 ## Using it
 
@@ -95,6 +95,10 @@ The top bar switches between **Trees, Designer, Templates and Guides**.
 ## Military Industrial Organizations (MIOs)
 
 Opening a mod also lists its MIOs (`common/military_industrial_organization/organizations`) in the tree switcher, under "MIO · <country>". Each trait is a node: drag to move, link to set parents, and edit bonuses (equipment, production, organization modifiers) with autocomplete. Traits inherited through `include = generic_..._organization` live in the template file, so only traits written in the organization's own file appear.
+
+## Doctrines
+
+The **Doctrines** tab shows the grand doctrines and subdoctrines of the base game (with the helper) and of the open mod (`common/doctrines`: folders, grand doctrines, tracks, subdoctrines), for the army, navy, air force and special forces, drawn like the game's doctrine screen. Pick a subdoctrine under each track to see its rewards along the mastery line and the grand doctrine's milestone; click anything to read its bonuses. **Add to a guide** puts the grand doctrine in a guide, where you choose the subdoctrine for each track in the order to take them and write why. Guides export and publish them too.
 
 ## Saving changes into existing files
 

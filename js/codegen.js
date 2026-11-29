@@ -97,11 +97,14 @@
 		inner.push(`name = ${f.nameKey || f.id}`);
 		if (f.icon) inner.push(`icon = ${f.icon}`);
 		if (!f.initial) inner.push(`position = { x = ${N(f.x)} y = ${N(f.y)} }`);
+		if (!f.initial && f.relExt) inner.push(`relative_position_id = ${f.relExt}`);
 		const idOf = (u) => { const o = FB.getFocus(u); return o ? o.id : null; };
-		const singles = f.prereqs.filter((g) => g.length === 1).map((g) => idOf(g[0])).filter(Boolean);
+		const ext = f.extParents || [];   // parents in the included template, kept by token
+		const singles = f.prereqs.filter((g) => g.length === 1).map((g) => idOf(g[0])).filter(Boolean).concat(ext.filter((g) => g.length === 1).map((g) => g[0]));
 		if (singles.length) inner.push(`${f.parentStyle || 'all_parents'} = { ${singles.join(' ')} }`);
 		f.prereqs.filter((g) => g.length > 1).forEach((g) => { const ids = g.map(idOf).filter(Boolean); if (ids.length) inner.push(`any_parent = { ${ids.join(' ')} }`); });
-		const ex = f.excl.map(idOf).filter(Boolean);
+		ext.filter((g) => g.length > 1).forEach((g) => inner.push(`any_parent = { ${g.join(' ')} }`));
+		const ex = f.excl.map(idOf).filter(Boolean).concat(f.exclExt || []);
 		if (ex.length) inner.push(`mutually_exclusive = { ${ex.join(' ')} }`);
 		if ((f.limit || '').trim()) inner.push(`limit_to_equipment_type = { ${f.limit.trim()} }`);
 		FB.MIO_BONUS.forEach((k) => {

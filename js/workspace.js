@@ -65,14 +65,15 @@
 	ws.load = async function (dir, onProgress, opts) {
 		opts = opts || {};
 		const say = (m) => { if (onProgress) onProgress(m); };
-		let nf = null, mioDir = null, ideasDir = null;
+		let nf = null, mioDir = null, ideasDir = null, docDir = null;
 		try {
 			const common = await dir.getDirectoryHandle('common');
+			try { docDir = await common.getDirectoryHandle('doctrines'); } catch (e) { docDir = null; }
 			try { ideasDir = await common.getDirectoryHandle('ideas'); } catch (e) { ideasDir = null; }
 			try { nf = await common.getDirectoryHandle('national_focus'); } catch (e) { nf = null; }
 			try { mioDir = await (await common.getDirectoryHandle('military_industrial_organization')).getDirectoryHandle('organizations'); } catch (e) { mioDir = null; }
 		} catch (e) { /* no common folder */ }
-		if (!nf && !mioDir) throw new Error('That folder has no common/national_focus or military_industrial_organization folder. Pick the mod\'s root folder (the one with descriptor.mod).');
+		if (!nf && !mioDir && !docDir) throw new Error('That folder has no common/national_focus, military_industrial_organization or doctrines folder. Pick the mod\'s root folder (the one with descriptor.mod).');
 		const found = [], mioFound = [];
 		if (nf) await walk(nf, 'common/national_focus/', found, 0, (n) => /\.txt$/i.test(n));
 		if (mioDir) await walk(mioDir, 'common/military_industrial_organization/organizations/', mioFound, 0, (n) => /\.txt$/i.test(n));
@@ -101,6 +102,12 @@
 			await walk(ideasDir, 'common/ideas/', idf, 0, (n) => /\.txt$/i.test(n));
 			for (const f of idf) { say('Reading national spirits…'); ideaFiles[f.path] = { handle: f.handle, text: await readText(f.handle) }; }
 		}
+		const doctrineFiles = {};   // common/doctrines/** (grand doctrines, subdoctrines, tracks, folders): path -> text
+		if (docDir) {
+			const df = [];
+			await walk(docDir, 'common/doctrines/', df, 0, (n) => /\.txt$/i.test(n));
+			for (const f of df) { say('Reading doctrines…'); doctrineFiles[f.path] = await readText(f.handle); }
+		}
 		const locFiles = {}, locIndex = {}, loc = {};
 		let locDir = null;
 		try { locDir = await dir.getDirectoryHandle('localisation'); } catch (e) { locDir = null; }
@@ -120,7 +127,7 @@
 		}
 		trees.sort((a, b) => (a.kind === 'mio' ? 1 : 0) - (b.kind === 'mio' ? 1 : 0) || (a.tag || '~').localeCompare(b.tag || '~') || String(a.id).localeCompare(String(b.id)));
 		if (FB.state.project.focuses.length && FB.isChanged(FB.state.project, FB.state.baseline) && !ws.active && !confirm('You have unsaved changes in the open project. Opening a mod replaces it. Continue?')) return null;
-		Object.assign(ws, { active: true, name: opts.name || dir.name, dir, files, trees, loc, locFiles, locIndex, current: null, projects: {}, baselines: {}, stats: {}, versions: [], sharedBlocks: shared,
+		Object.assign(ws, { active: true, name: opts.name || dir.name, dir, files, trees, doctrineFiles, loc, locFiles, locIndex, current: null, projects: {}, baselines: {}, stats: {}, versions: [], sharedBlocks: shared,
 			serverMode: !!opts.server, path: opts.path || '',
 			backupDir: opts.server && FB.server.info ? FB.server.dir(FB.server.info.backupRoot, 'Focus Builder backups') : null });
 		if (FB.spirits) FB.spirits.load(ws, ideaFiles);
@@ -142,7 +149,7 @@
 		if (ws.current) ws.projects[ws.current] = FB.state.project;
 		let proj = ws.projects[key];
 		if (!proj) {
-			const r = t.kind === 'mio' ? FB.importer.buildMioProject(t, ws.loc) : FB.importer.buildProject(t, ws.loc);
+			const r = t.kind === 'mio' ? FB.importer.buildMioProject(t, FB.mios && FB.mios.gameLoc ? Object.assign({}, FB.mios.gameLoc, ws.loc) : ws.loc) : FB.importer.buildProject(t, ws.loc);
 			proj = FB.migrate(r.project);
 			ws.projects[key] = proj;
 			ws.baselines[key] = FB.snapshot(proj);

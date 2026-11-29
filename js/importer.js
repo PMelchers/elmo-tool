@@ -436,8 +436,13 @@
 		byToken.forEach((f, token) => { if (f.initial) return; const a = resolve(token, new Set()); f.x = a.x; f.y = a.y; });
 		if (rel.size) stats.warnings.push(`${rel.size} trait(s) used relative_position_id; they now have absolute positions.`);
 		byToken.forEach((f, token) => {
-			f.prereqs = (parents.get(token) || []).map((g) => g.map((x) => { const o = byToken.get(x); if (!o) stats.warnings.push(`${token}: parent "${x}" is not in this organization (ignored).`); return o ? o.uid : null; }).filter(Boolean)).filter((g) => g.length);
+			// links to traits of the included template (not in this file) are kept by token, so saving never drops them
+			const groups = parents.get(token) || [];
+			f.prereqs = groups.filter((g) => g.every((x) => byToken.has(x))).map((g) => g.map((x) => byToken.get(x).uid));
+			f.extParents = groups.filter((g) => !g.every((x) => byToken.has(x))).map((g) => g.slice());
+			f.exclExt = f.excl.filter((x) => !byToken.has(x));
 			f.excl = f.excl.map((x) => { const o = byToken.get(x); return o ? o.uid : null; }).filter(Boolean);
+			if (rel.has(token) && !byToken.has(rel.get(token)) && !f.initial) f.relExt = rel.get(token);   // position stays relative to that template trait
 		});
 		if (en.some((e) => e.k === 'include')) stats.warnings.push('This organization includes a template (include = …). Traits from the template are not shown; only traits written in this file can be edited.');
 		byToken.forEach((f, token) => {

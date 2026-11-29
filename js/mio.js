@@ -15,6 +15,7 @@
 			'military_industrial_organization_size_up_requirement', 'military_industrial_organization_industrial_manufacturer_assign_cost',
 			'military_industrial_organization_design_team_assign_cost', 'military_industrial_organization_policy_cost']
 	};
+	M.SUGGEST = SUGGEST;
 	const TITLE = { equipment_bonus: 'Equipment bonuses', production_bonus: 'Production bonuses', organization_modifier: 'Organization modifiers' };
 	const HINT = { equipment_bonus: 'Changes the stats of the equipment this organization makes (0.05 = +5%).', production_bonus: 'Changes how the factories produce (negative cost factor = cheaper).', organization_modifier: 'Changes the organization itself: research speed, size, task capacity.' };
 	const open = { basics: true, parents: true, bonuses: true, more: false, code: false };
