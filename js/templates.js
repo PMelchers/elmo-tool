@@ -39,9 +39,8 @@
 	const pretty = (k) => { const s = String(k).replace(/_/g, ' ').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
 	/* ---------- units ---------- */
-	const GROUP_COLOR = { infantry: '#8fb06a', mobile: '#e3a24a', armor: '#c8664a', armor_combat_support: '#c8664a', combat_support: '#6f9bef', mobile_combat_support: '#6f9bef', support: '#47c9d8' };
-	const GROUP_LABEL = { infantry: 'Infantry', mobile: 'Mobile', armor: 'Armor', armor_combat_support: 'Armored support brigades', combat_support: 'Support brigades', mobile_combat_support: 'Motorized support brigades', support: 'Support companies' };
-	const BATTALION_GROUPS = new Set(['infantry', 'mobile', 'armor', 'armor_combat_support', 'combat_support', 'mobile_combat_support']);
+	const GROUP_COLOR = { artillery: '#6f9bef', infantry: '#8fb06a', mobile: '#e3a24a', armor: '#c8664a', armor_combat_support: '#c8664a', combat_support: '#6f9bef', mobile_combat_support: '#6f9bef', support: '#47c9d8' };
+	const GROUP_LABEL = { artillery: 'Artillery', infantry: 'Infantry', mobile: 'Mobile', armor: 'Armor', armor_combat_support: 'Armored support brigades', combat_support: 'Support brigades', mobile_combat_support: 'Motorized support brigades', support: 'Support companies' };
 	const FALLBACK_BAT = [['infantry', 'Infantry', 'infantry'], ['motorized', 'Motorized', 'mobile'], ['mechanized', 'Mechanized', 'mobile'], ['cavalry', 'Cavalry', 'mobile'], ['armored_car', 'Armored Car', 'mobile'],
 		['light_armor', 'Light Tank', 'armor'], ['medium_armor', 'Medium Tank', 'armor'], ['heavy_armor', 'Heavy Tank', 'armor'], ['modern_armor', 'Modern Tank', 'armor'],
 		['marine', 'Marines', 'infantry'], ['paratrooper', 'Paratroopers', 'infantry'], ['mountaineers', 'Mountaineers', 'infantry'],
@@ -134,11 +133,13 @@
 		found.forEach((u) => {
 			if (/^(fake_|hq_)/.test(u.key)) return;
 			const item = { key: u.key, name: loc[u.key] || pretty(u.key), group: u.group, abbr: u.abbr };
-			if (u.group === 'support') U.support.push(item); else if (BATTALION_GROUPS.has(u.group)) U.battalions.push(item); else return;
+			// ships and planes have no group; every other group that is not support is a battalion (mods add their own)
+			if (u.group === 'support') U.support.push(item); else if (u.group) U.battalions.push(item); else return;
 			U.byKey[u.key] = item;
 		});
-		const order = ['infantry', 'mobile', 'armor', 'combat_support', 'mobile_combat_support', 'armor_combat_support'];
-		U.battalions.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.name.localeCompare(b.name));
+		const order = ['infantry', 'mobile', 'armor', 'artillery', 'combat_support', 'mobile_combat_support', 'armor_combat_support'];
+		const rank = (g) => (order.includes(g) ? order.indexOf(g) : order.length);
+		U.battalions.sort((a, b) => rank(a.group) - rank(b.group) || a.group.localeCompare(b.group) || a.name.localeCompare(b.name));
 		U.support.sort((a, b) => a.name.localeCompare(b.name));
 		U.ready = U.battalions.length > 0;
 		if (!U.ready) useFallback();
