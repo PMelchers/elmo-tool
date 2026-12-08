@@ -100,7 +100,8 @@
 	 * Builds the list from file texts. game/mod: {path: text}. A mod file with the same path as a game file replaces
 	 * it (that is how HOI4 loads mods), and a mod organization with the same id hides the game one.
 	 */
-	M.build = function (game, gameLoc, mod, modLoc) {
+	M.build = function (game, gameLoc, mod, modLoc, replaced) {
+		game = FB.withoutReplaced(game || {}, replaced);
 		const loc = Object.assign({}, gameLoc || {}, modLoc || {});
 		const list = [];
 		Object.keys(mod || {}).sort().forEach((p) => list.push(...M.parseFile(mod[p], p, 'mod', loc)));
@@ -188,7 +189,7 @@
 		} catch (e) { /* game not available: mod only */ }
 		const mod = {};
 		if (FB.ws.active) Object.entries(FB.ws.files).forEach(([p, f]) => { if (p.startsWith(ORG_DIR)) mod[p] = f.text; });
-		M.build(game, gameLoc, mod, FB.ws.active ? FB.ws.loc : {});
+		M.build(game, gameLoc, mod, FB.ws.active ? FB.ws.loc : {}, FB.ws.active ? FB.ws.replacePaths : null);
 		M.sig = sig(); M.loading = false;
 		const nGame = M.list.filter((o) => o.src === 'game').length, nMod = M.list.length - nGame;
 		M.status = `${M.list.length} organizations · ${nMod} from your mod · ${nGame} from the base game` + (FB.server && FB.server.active ? '' : ' (start Elmo tool with the helper to see the base game too)');

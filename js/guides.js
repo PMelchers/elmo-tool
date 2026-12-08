@@ -5,14 +5,14 @@
 	'use strict';
 	const h = FB.h;
 	const LS_KEY = 'focusbuilder.guides.v1';
-	const TABS = [['focus', 'Focus order', 'tree'], ['tank', 'Tank design', 'tank'], ['ship', 'Ship design', 'anchor'], ['templates', 'Templates', 'users'], ['mio', 'MIO', 'factory'], ['doctrines', 'Doctrines', 'star'], ['text', 'Explanation', 'scroll'], ['images', 'Images', 'image']];
+	const TABS = [['focus', 'Focus order', 'tree'], ['tank', 'Tank design', 'tank'], ['ship', 'Ship design', 'anchor'], ['templates', 'Templates', 'users'], ['mio', 'MIO', 'factory'], ['doctrines', 'Doctrines', 'star'], ['research', 'Research', 'flask'], ['agency', 'Agency', 'eye'], ['generals', 'Commanders', 'users'], ['text', 'Explanation', 'scroll'], ['images', 'Images', 'image']];
 	const G = { list: [], cur: null, tab: 'focus', treeKey: '', status: '', view: 'mine' };
 	let root, body, overlaySel = null, overlayId = '';
 
 	/* ---------- storage ---------- */
-	const load = () => { try { G.list = JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch (e) { G.list = []; } G.list.forEach((g) => { if (!Array.isArray(g.images)) g.images = []; if (!Array.isArray(g.mio)) g.mio = []; if (!Array.isArray(g.doctrines)) g.doctrines = []; }); };
+	const load = () => { try { G.list = JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch (e) { G.list = []; } G.list.forEach((g) => { if (!Array.isArray(g.images)) g.images = []; if (!Array.isArray(g.mio)) g.mio = []; if (!Array.isArray(g.doctrines)) g.doctrines = []; if (!Array.isArray(g.research)) g.research = []; if (!Array.isArray(g.agency)) g.agency = []; if (!Array.isArray(g.generals)) g.generals = []; }); };
 	const persist = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(G.list)); } catch (e) { /* storage unavailable */ } };
-	const newGuide = (title) => ({ id: FB.uid(), title: title || 'New guide', tag: '', summary: '', focus: [], tanks: [], ships: [], templates: [], mio: [], doctrines: [], text: [], images: [], created: new Date().toISOString(), updated: new Date().toISOString() });
+	const newGuide = (title) => ({ id: FB.uid(), title: title || 'New guide', tag: '', summary: '', focus: [], tanks: [], ships: [], templates: [], mio: [], doctrines: [], research: [], researchNote: '', agency: [], agencyNote: '', generals: [], generalsNote: '', text: [], images: [], created: new Date().toISOString(), updated: new Date().toISOString() });
 	const cur = () => G.list.find((g) => g.id === G.cur) || null;
 	const save = (g) => { g.updated = new Date().toISOString(); persist(); if (g.id === overlayId) applyOverlay(); };
 
@@ -176,12 +176,20 @@
 		g.templates.forEach((t) => (t.rows || []).flat().concat(t.support || []).forEach((c) => c && out.push(c.icon)));
 		(g.mio || []).forEach((p) => { out.push(p.icon); p.steps.forEach((s) => out.push(s.icon)); });
 		(g.doctrines || []).forEach((p) => { out.push(p.icon); p.picks.forEach((s) => out.push(s.icon)); });
+		(g.research || []).concat(g.agency || [], g.generals || []).forEach((s) => out.push(s.icon));
 		return out.filter(Boolean);
 	}
 
 	/* ---------- rendering ---------- */
+	/* a redraw after a click keeps the research tree and the page where they were */
+	const KEEP = ['.gd-pane', '.tp-edit', '.res-wrap', '.agc-board', '.cmd-list'];
+	let drawnAs = '';
 	function render() {
 		if (!body) return;
+		const now = [G.view, G.cur, G.tab, G.resFolder].join('|'), same = now === drawnAs;
+		const outer = [body, body.parentElement].concat(KEEP.map((q) => body.querySelector(q)));
+		const kept = outer.map((el) => (el ? [el.scrollLeft, el.scrollTop] : null));
+		drawnAs = now;
 		body.innerHTML = '';
 		const frame = h('div', { class: 'dzf-frame' });
 		body.appendChild(frame);
@@ -194,6 +202,7 @@
 		if (!cur()) G.cur = G.list.length ? G.list[0].id : null;
 		frame.appendChild(h('div', { class: 'tp-main' }, listCol(), editor()));
 		refreshOverlay();
+		if (same) [body, body.parentElement].concat(KEEP.map((q) => body.querySelector(q))).forEach((el, i) => { if (el && kept[i]) { el.scrollLeft = kept[i][0]; el.scrollTop = kept[i][1]; } });
 	}
 
 	/* ---------- what the marketplace needs from the guides ---------- */
@@ -232,7 +241,7 @@
 		nationName: (tag) => natLabel(tag),
 		async importGuide(x) {
 			const g = Object.assign(newGuide(x.title), x, { id: FB.uid() });
-			['focus', 'tanks', 'ships', 'templates', 'mio', 'doctrines', 'text', 'images'].forEach((k) => { if (!Array.isArray(g[k])) g[k] = []; });
+			['focus', 'tanks', 'ships', 'templates', 'mio', 'doctrines', 'research', 'agency', 'generals', 'text', 'images'].forEach((k) => { if (!Array.isArray(g[k])) g[k] = []; });
 			await storeImported(g);
 			G.list.push(g); persist();
 			return g;
@@ -263,7 +272,7 @@
 					for (const x of (Array.isArray(a) ? a : [a])) {
 						if (!x || typeof x !== 'object' || !Array.isArray(x.focus)) { bad++; continue; }
 						const g = Object.assign(newGuide(x.title), x, { id: FB.uid() });
-						['tanks', 'ships', 'templates', 'mio', 'doctrines', 'text', 'images'].forEach((k) => { if (!Array.isArray(g[k])) g[k] = []; });
+						['tanks', 'ships', 'templates', 'mio', 'doctrines', 'research', 'agency', 'generals', 'text', 'images'].forEach((k) => { if (!Array.isArray(g[k])) g[k] = []; });
 						await storeImported(g);
 						add.push(g);
 					}
@@ -342,7 +351,7 @@
 		col.appendChild(h('button', { class: 'dzf-btn gold', onclick: () => pickNation('', (tag) => { const g = newGuide(tag ? natLabel(tag) + ' guide' : 'Guide ' + (G.list.length + 1)); g.tag = tag; G.list.push(g); G.cur = g.id; G.tab = 'focus'; G.treeKey = ''; persist(); render(); }, true) }, FB.icon('plus', 15), 'New guide'));
 		if (!G.list.length) col.appendChild(h('div', { class: 'tp-empty' }, 'No guides yet. A guide collects a focus order, your tank and ship designs, division templates and your own text for one nation.'));
 		G.list.forEach((g) => col.appendChild(h('button', { class: 'tp-item' + (g.id === G.cur ? ' on' : ''), onclick: () => { G.cur = g.id; render(); } },
-			h('b', {}, g.title || '(untitled)'), h('small', {}, (g.tag ? g.tag + ' · ' : '') + g.focus.filter((s) => s.type === 'focus').length + ' focuses · ' + g.tanks.length + ' tanks · ' + g.ships.length + ' ships · ' + g.templates.length + ' templates' + ((g.mio || []).length ? ' · ' + g.mio.length + ' MIO' : '') + ((g.doctrines || []).length ? ' · ' + g.doctrines.length + ' doctrine' + (g.doctrines.length === 1 ? '' : 's') : '')))));
+			h('b', {}, g.title || '(untitled)'), h('small', {}, (g.tag ? g.tag + ' · ' : '') + g.focus.filter((s) => s.type === 'focus').length + ' focuses · ' + g.tanks.length + ' tanks · ' + g.ships.length + ' ships · ' + g.templates.length + ' templates' + ((g.mio || []).length ? ' · ' + g.mio.length + ' MIO' : '') + ((g.doctrines || []).length ? ' · ' + g.doctrines.length + ' doctrine' + (g.doctrines.length === 1 ? '' : 's') : '') + ((g.research || []).length ? ' · ' + g.research.length + ' techs' : '') + ((g.agency || []).length || g.agencyNote ? ' · agency' : '') + ((g.generals || []).length ? ' · ' + g.generals.length + ' commanders' : '')))));
 		return col;
 	}
 
@@ -359,10 +368,10 @@
 			h('button', { class: 'dzf-btn', onclick: () => { const c = JSON.parse(JSON.stringify(g)); c.id = FB.uid(); c.title += ' (copy)'; G.list.push(c); G.cur = c.id; persist(); render(); } }, FB.icon('copy', 14), 'Duplicate'),
 			h('button', { class: 'dzf-btn', onclick: () => { if (confirm('Delete the guide "' + g.title + '"?')) { G.list = G.list.filter((x) => x.id !== g.id); dropImages(g, g.images || []); G.cur = null; persist(); render(); } } }, FB.icon('trash', 14), 'Delete')));
 		sec.appendChild(h('label', { class: 'fld' }, h('span', { class: 'fld-l' }, 'Short summary'), h('input', { type: 'text', value: g.summary, placeholder: 'One line that tells the reader what this guide is about', oninput: (e) => { g.summary = e.target.value; save(g); } })));
-		const counts = { focus: g.focus.filter((s) => s.type === 'focus').length, tank: g.tanks.length, ship: g.ships.length, templates: g.templates.length, mio: (g.mio || []).length, doctrines: (g.doctrines || []).length, text: g.text.length, images: g.images.length };
+		const counts = { focus: g.focus.filter((s) => s.type === 'focus').length, tank: g.tanks.length, ship: g.ships.length, templates: g.templates.length, mio: (g.mio || []).length, doctrines: (g.doctrines || []).length, research: (g.research || []).length, agency: (g.agency || []).length, generals: (g.generals || []).length, text: g.text.length, images: g.images.length };
 		sec.appendChild(h('div', { class: 'gd-tabs' }, TABS.map(([k, label, icon]) => h('button', { class: G.tab === k ? 'on' : '', onclick: () => { G.tab = k; render(); } }, FB.icon(icon, 15), label, h('span', { class: 'dzf-count' }, counts[k])))));
 		const pane = h('div', { class: 'gd-pane' });
-		({ focus: focusTab, tank: (p, x) => designTab(p, x, 'tank'), ship: (p, x) => designTab(p, x, 'ship'), templates: templatesTab, mio: mioTab, doctrines: doctrineTab, text: textTab, images: imagesTab })[G.tab](pane, g);
+		({ focus: focusTab, tank: (p, x) => designTab(p, x, 'tank'), ship: (p, x) => designTab(p, x, 'ship'), templates: templatesTab, mio: mioTab, doctrines: doctrineTab, research: researchTab, agency: agencyTab, generals: generalsTab, text: textTab, images: imagesTab })[G.tab](pane, g);
 		sec.appendChild(pane);
 		return sec;
 	}
@@ -561,6 +570,104 @@
 		FB.modes.set('guides');
 		render();
 	}
+
+	/* ---------- tabs: Research (which technologies, in which order) and Agency (what to do with your agency) ---------- */
+	const resStep = (R, id, tag) => { const t = R.tech(id), f = t && t.folders[0] && R.folder(t.folders[0].name); const icon = keepPic(R.iconOf(id, tag)); return { id, name: R.techName(id, tag), icon, year: t ? t.year : 0, folderName: f ? f.name : '', note: '' }; };
+	const needData = (R, tab) => {
+		if (!R || R.loading) return;
+		const before = R.sig, wasReady = R.ready, pics = !!(FB.gfx && FB.server.active && !FB.gfx.ready && !FB.gfx.loading);
+		const jobs = [R.load(false)];
+		if (pics) jobs.push(FB.gfx.load());
+		Promise.all(jobs).then(() => { if (G.tab === tab && FB.modes.current === 'guides' && (!wasReady || R.sig !== before || (pics && FB.gfx.ready))) render(); }, () => null);
+	};
+	const guideText = (g, key, label, ph) => h('label', { class: 'fld' }, h('span', { class: 'fld-l' }, label), h('textarea', { rows: key === 'agencyNote' ? 10 : 3, class: 'gd-note gd-long', value: g[key] || '', placeholder: ph, oninput: (e) => { g[key] = e.target.value; save(g); } }));
+	function researchTab(pane, g) {
+		const R = FB.research;
+		if (!Array.isArray(g.research)) g.research = [];
+		pane.appendChild(guideText(g, 'researchNote', 'About your research (optional)', 'For example: keep one slot on industry, research tanks in 1938, skip the old infantry gun…'));
+		needData(R, 'research');
+		const order = new Map(g.research.map((s, i) => [s.id, i + 1]));
+		const toggle = (id) => { const at = g.research.findIndex((s) => s.id === id); if (at >= 0) g.research.splice(at, 1); else g.research.push(resStep(R, id, g.tag)); save(g); render(); };
+		if (R && R.folders.length) {
+			if (!R.folder(G.resFolder)) G.resFolder = R.folders[0].id;
+			const count = (f) => g.research.filter((s) => { const t = R.tech(s.id); return t && t.folders.some((x) => x.name === f.id); }).length;
+			pane.appendChild(h('div', { class: 'res-folders' }, R.folders.map((f) => h('button', { class: 'gd-treechip' + (f.id === G.resFolder ? ' on' : ''), onclick: () => { G.resFolder = f.id; render(); } }, f.name, count(f) ? h('span', { class: 'dzf-count' }, count(f)) : null))));
+			pane.appendChild(h('p', { class: 'muted small' }, 'Click the technologies in the order to research them (click again to take one out), then write why.' + (g.tag ? ' Names and pictures are the ones ' + natLabel(g.tag) + ' sees.' : '')));
+			pane.appendChild(R.treeView(G.resFolder, { tag: g.tag, order, onClick: toggle }));
+		} else pane.appendChild(h('div', { class: 'tp-empty' }, R && R.loading ? 'Reading technologies…' : 'No technologies found. Start Elmo tool with the helper for the base game, or open a mod that has common/technologies.'));
+		const list = h('div', { class: 'gd-order' }, h('div', { class: 'dzf-phd' }, 'Research order'));
+		if (!g.research.length) list.appendChild(h('div', { class: 'tp-empty' }, 'Nothing picked yet.'));
+		g.research.forEach((s, i) => list.appendChild(h('div', { class: 'gd-step' }, h('span', { class: 'gd-num' }, i + 1), R ? R.pic(s.icon) : null,
+			h('div', { class: 'gd-stepb' },
+				h('div', { class: 'gd-steph' }, h('input', { type: 'text', value: s.name, oninput: (e) => { s.name = e.target.value; save(g); } }), h('span', { class: 'gd-weeks' }, [s.folderName, s.year || ''].filter(Boolean).join(' · ')), rowTools(g.research, i, g)),
+				noteBox(s, g, 'Why research this now? (optional)')))));
+		pane.appendChild(list);
+	}
+	function agencyTab(pane, g) {
+		const R = FB.research;
+		if (!Array.isArray(g.agency)) g.agency = [];
+		pane.appendChild(guideText(g, 'agencyNote', 'What to do with your agency', 'When to create it, which operations to run, where to send your spies, what to watch out for…\nStart a line with - for a list, # for a heading.'));
+		needData(R, 'agency');
+		const count = (id) => g.agency.filter((s) => s.id === id).length;
+		if (R && R.branches.length) {
+			pane.appendChild(h('p', { class: 'muted small' }, 'Click the upgrades in the order to buy them. An upgrade with several levels can be clicked once for every level.'));
+			pane.appendChild(R.agencyView({ count, onClick: (u) => { const level = count(u.id) + 1; g.agency.push({ id: u.id, name: u.name, icon: keepPic(u.icon), level, levels: u.levels.length, effects: (u.levels[level - 1] || []).slice(0, 6), note: '' }); save(g); render(); } }));
+		} else pane.appendChild(h('div', { class: 'tp-empty' }, R && R.loading ? 'Reading the agency upgrades…' : 'No agency upgrades found. Start Elmo tool with the helper for the base game, or open a mod that has them. You can still write your text above.'));
+		const list = h('div', { class: 'gd-order' }, h('div', { class: 'dzf-phd' }, 'Upgrade order'));
+		if (!g.agency.length) list.appendChild(h('div', { class: 'tp-empty' }, 'Nothing picked yet.'));
+		g.agency.forEach((s, i) => list.appendChild(h('div', { class: 'gd-step' }, h('span', { class: 'gd-num' }, i + 1), R ? R.upgradePic(s.icon) : null,
+			h('div', { class: 'gd-stepb' },
+				h('div', { class: 'gd-steph' }, h('input', { type: 'text', value: s.name, oninput: (e) => { s.name = e.target.value; save(g); } }), s.levels > 1 ? h('span', { class: 'gd-weeks' }, 'Level ' + s.level) : null, rowTools(g.agency, i, g)),
+				s.effects && s.effects.length ? h('small', { class: 'muted' }, s.effects.join(' · ')) : null,
+				noteBox(s, g, 'Why this upgrade now? (optional)')))));
+		pane.appendChild(list);
+	}
+
+	/* ---------- tab: Commanders (which field marshals, generals and admirals to use, and for what) ---------- */
+	function generalsTab(pane, g) {
+		const C = FB.commanders;
+		if (!Array.isArray(g.generals)) g.generals = [];
+		pane.appendChild(guideText(g, 'generalsNote', 'About your commanders (optional)', 'For example: who leads the tank army, which traits to grind, when to promote someone…'));
+		needData(C, 'generals');
+		const order = new Map(g.generals.map((s, i) => [s.id, i + 1]));
+		const toggle = (c) => {
+			const at = g.generals.findIndex((s) => s.id === c.id);
+			if (at >= 0) g.generals.splice(at, 1);
+			else g.generals.push({ id: c.id, name: c.name, role: c.role, icon: keepPic(C.spriteOf(c)), skill: c.skill, stats: c.stats.slice(), traits: c.traitList.map((t) => t.name).slice(0, 12), note: '' });
+			save(g); render();
+		};
+		if (C && C.list.length) {
+			const all = g.tag ? C.forNation(g.tag) : C.list;
+			const grid = h('div', { class: 'cmd-list' });
+			const draw = () => {
+				grid.innerHTML = '';
+				const q = (G.cmdQuery || '').toLowerCase();
+				const hits = all.filter((c) => !q || (c.name + ' ' + c.id + ' ' + c.tags.join(' ') + ' ' + c.traitList.map((t) => t.name).join(' ')).toLowerCase().includes(q));
+				Object.entries(C.ROLES).forEach(([role, label]) => {
+					const of = hits.filter((c) => c.role === role);
+					if (!of.length) return;
+					grid.appendChild(h('div', { class: 'cmd-head' }, label + 's (' + of.length + ')'));
+					of.slice(0, 60).forEach((c) => grid.appendChild(C.card(c, { n: order.get(c.id), onClick: () => toggle(c) })));
+					if (of.length > 60) grid.appendChild(h('div', { class: 'muted small cmd-head' }, (of.length - 60) + ' more: search to find them.'));
+				});
+				if (!hits.length) grid.appendChild(h('div', { class: 'tp-empty' }, q ? 'Nobody matches the search.' : natLabel(g.tag) + ' has no commanders.'));
+			};
+			pane.appendChild(h('div', { class: 'gd-bar' }, FB.icon('users', 15), h('b', {}, g.tag ? 'Commanders of ' + natLabel(g.tag) : 'All commanders'),
+				h('input', { type: 'search', placeholder: 'Search name or trait…', value: G.cmdQuery || '', oninput: (e) => { G.cmdQuery = e.target.value; draw(); } })));
+			pane.appendChild(h('p', { class: 'muted small' }, (g.tag ? '' : 'Choose the nation of this guide to see only its commanders. ') + 'Click the ones to use (click again to take one out), then write what each is for. Hover a trait to see what it gives.'));
+			draw();
+			pane.appendChild(grid);
+		} else pane.appendChild(h('div', { class: 'tp-empty' }, C && C.loading ? 'Reading commanders…' : 'No commanders found. Start Elmo tool with the helper for the base game, or open a mod that has common/characters.'));
+		const list = h('div', { class: 'gd-order' }, h('div', { class: 'dzf-phd' }, 'Your commanders'));
+		if (!g.generals.length) list.appendChild(h('div', { class: 'tp-empty' }, 'Nobody picked yet.'));
+		g.generals.forEach((s, i) => list.appendChild(h('div', { class: 'gd-step' }, h('span', { class: 'gd-num' }, i + 1), C ? C.pic(s.icon) : null,
+			h('div', { class: 'gd-stepb' },
+				h('div', { class: 'gd-steph' }, h('input', { type: 'text', value: s.name, oninput: (e) => { s.name = e.target.value; save(g); } }), h('span', { class: 'gd-weeks' }, commanderLine(s)), rowTools(g.generals, i, g)),
+				s.traits && s.traits.length ? h('small', { class: 'muted' }, s.traits.join(' · ')) : null,
+				noteBox(s, g, 'What is this commander for?')))));
+		pane.appendChild(list);
+	}
+	const commanderLine = (s) => ((FB.commanders && FB.commanders.ROLES[s.role]) || 'General') + ' · skill ' + (s.skill || 0);
 
 	/* ---------- tab: templates ---------- */
 	/** A design as in the Designer: blueprint, module tiles with the game's pictures, clicks and the main stats. */
@@ -777,6 +884,24 @@
 			L.push('## Doctrines', '');
 			g.doctrines.forEach((p) => { L.push('### ' + p.folderName + ': ' + p.name, ''); if (p.note) L.push(p.note, ''); p.picks.forEach((s, i) => L.push((i + 1) + '. **' + s.name + '** (' + s.trackName + ')' + (s.note ? ' - ' + s.note.replace(/\n+/g, ' ') : ''))); L.push(''); });
 		}
+		if ((g.research || []).length || g.researchNote) {
+			L.push('## Research', '');
+			if (g.researchNote) L.push(g.researchNote, '');
+			(g.research || []).forEach((s, i) => L.push((i + 1) + '. **' + s.name + '**' + (s.folderName || s.year ? ' (' + [s.folderName, s.year || ''].filter(Boolean).join(', ') + ')' : '') + (s.note ? ' - ' + s.note.replace(/\n+/g, ' ') : '')));
+			L.push('');
+		}
+		if ((g.agency || []).length || g.agencyNote) {
+			L.push('## Intelligence agency', '');
+			if (g.agencyNote) L.push(g.agencyNote, '');
+			(g.agency || []).forEach((s, i) => L.push((i + 1) + '. **' + s.name + '**' + (s.levels > 1 ? ' (level ' + s.level + ')' : '') + (s.note ? ' - ' + s.note.replace(/\n+/g, ' ') : '')));
+			L.push('');
+		}
+		if ((g.generals || []).length || g.generalsNote) {
+			L.push('## Commanders', '');
+			if (g.generalsNote) L.push(g.generalsNote, '');
+			(g.generals || []).forEach((s) => L.push('- **' + s.name + '** (' + commanderLine(s) + (s.traits && s.traits.length ? '; ' + s.traits.join(', ') : '') + ')' + (s.note ? ' - ' + s.note.replace(/\n+/g, ' ') : '')));
+			L.push('');
+		}
 		if (g.images.length) { L.push('## Images', ''); g.images.forEach((im) => L.push('- **' + (im.title || 'Picture') + '**' + (im.caption ? ' - ' + im.caption : ''))); L.push('', '*The pictures are in the web page export.*', ''); }
 		return L.filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n');
 	}
@@ -806,6 +931,21 @@
 			L.push('', '[h2]Doctrines[/h2]');
 			g.doctrines.forEach((p) => { L.push('[h3]' + p.folderName + ': ' + p.name + '[/h3]'); if (p.note) L.push(p.note); L.push('[olist]'); p.picks.forEach((s) => L.push('[*][b]' + s.name + '[/b] (' + s.trackName + ')' + (s.note ? ' - ' + s.note.replace(/\n+/g, ' ') : ''))); L.push('[/olist]'); });
 		}
+		if ((g.research || []).length || g.researchNote) {
+			L.push('', '[h2]Research[/h2]');
+			if (g.researchNote) L.push(mdToBB(g.researchNote));
+			if ((g.research || []).length) { L.push('[olist]'); g.research.forEach((s) => L.push('[*][b]' + s.name + '[/b]' + (s.year ? ' (' + s.year + ')' : '') + (s.note ? ' - ' + s.note.replace(/\n+/g, ' ') : ''))); L.push('[/olist]'); }
+		}
+		if ((g.agency || []).length || g.agencyNote) {
+			L.push('', '[h2]Intelligence agency[/h2]');
+			if (g.agencyNote) L.push(mdToBB(g.agencyNote));
+			if ((g.agency || []).length) { L.push('[olist]'); g.agency.forEach((s) => L.push('[*][b]' + s.name + '[/b]' + (s.levels > 1 ? ' (level ' + s.level + ')' : '') + (s.note ? ' - ' + s.note.replace(/\n+/g, ' ') : ''))); L.push('[/olist]'); }
+		}
+		if ((g.generals || []).length || g.generalsNote) {
+			L.push('', '[h2]Commanders[/h2]');
+			if (g.generalsNote) L.push(mdToBB(g.generalsNote));
+			if ((g.generals || []).length) { L.push('[list]'); g.generals.forEach((s) => L.push('[*][b]' + s.name + '[/b] (' + commanderLine(s) + ')' + (s.note ? ' - ' + s.note.replace(/\n+/g, ' ') : ''))); L.push('[/list]'); }
+		}
 		if (g.images.length) { L.push('', '[h2]Images[/h2]', '[list]'); g.images.forEach((im) => L.push('[*][b]' + (im.title || 'Picture') + '[/b]' + (im.caption ? ' - ' + im.caption : ''))); L.push('[/list]'); }
 		return L.join('\n');
 	}
@@ -825,6 +965,10 @@
 			(s.note ? '<p>' + esc(s.note) + '</p>' : '') + '</div>';
 		const mio = (p) => '<div class="card"><h3>' + pic(p.icon, 'fi') + esc(p.name) + '</h3>' + (p.note ? '<p>' + esc(p.note) + '</p>' : '') + p.steps.map((s, i) => '<div class="step"><span class="n">' + (i + 1) + '</span>' + pic(s.icon, 'fi') + '<div><b>' + esc(s.name) + '</b>' + (s.bonus ? ' <small>' + esc(s.bonus) + '</small>' : '') + (s.note ? '<p>' + esc(s.note) + '</p>' : '') + '</div></div>').join('') + '</div>';
 		const doc = (p) => '<div class="card"><h3>' + pic(p.icon, 'fi') + esc(p.folderName + ': ' + p.name) + '</h3>' + (p.note ? '<p>' + esc(p.note) + '</p>' : '') + p.picks.map((s, i) => '<div class="step"><span class="n">' + (i + 1) + '</span>' + pic(s.icon, 'fi') + '<div><b>' + esc(s.name) + '</b> <small>' + esc(s.trackName) + '</small>' + (s.note ? '<p>' + esc(s.note) + '</p>' : '') + '</div></div>').join('') + '</div>';
+		const picked = (s, i, small) => '<div class="step"><span class="n">' + (i + 1) + '</span>' + pic(s.icon, 'fi') + '<div><b>' + esc(s.name) + '</b>' + (small ? ' <small>' + esc(small) + '</small>' : '') + (s.note ? '<p>' + esc(s.note) + '</p>' : '') + '</div></div>';
+		const research = (g.research || []).length || g.researchNote ? '<h2>Research</h2>' + mdToHtml(g.researchNote) + (g.research || []).map((s, i) => picked(s, i, [s.folderName, s.year || ''].filter(Boolean).join(' · '))).join('') : '';
+		const agency = (g.agency || []).length || g.agencyNote ? '<h2>Intelligence agency</h2>' + mdToHtml(g.agencyNote) + (g.agency || []).map((s, i) => picked(s, i, s.levels > 1 ? 'level ' + s.level : '')).join('') : '';
+		const generals = (g.generals || []).length || g.generalsNote ? '<h2>Commanders</h2>' + mdToHtml(g.generalsNote) + (g.generals || []).map((s, i) => picked(s, i, [commanderLine(s)].concat(s.traits || []).join(' · '))).join('') : '';
 		const tpl = (s) => '<div class="card"><h3>' + esc(s.name) + '</h3><div class="tg">' + s.rows.map((r) => '<div>' + r.map(cell).join('') + '</div>').join('') + '<div class="sup">Support ' + s.support.map(cell).join('') + '</div></div><small>' + esc(s.summary) + '</small>' + (s.note ? '<p>' + esc(s.note) + '</p>' : '') + '</div>';
 		/* in the text a picture shows only its caption; the leftover pictures at the end also show their title */
 		const figure = (im, inText) => '<figure>' + (data[im.id] ? '<img src="' + data[im.id] + '" alt="' + esc(im.title) + '">' : '') +
@@ -838,7 +982,7 @@
 			(g.focus.length ? '<h2>Focus order</h2>' + focus : '') + (g.tanks.length ? '<h2>Tank designs</h2>' + g.tanks.map(design).join('') : '') + (g.ships.length ? '<h2>Ship designs</h2>' + g.ships.map(design).join('') : '') +
 			(g.templates.length ? '<h2>Division templates</h2>' + g.templates.map(tpl).join('') : '') +
 			((g.mio || []).length ? '<h2>Military industrial organizations</h2>' + g.mio.map(mio).join('') : '') +
-			((g.doctrines || []).length ? '<h2>Doctrines</h2>' + g.doctrines.map(doc).join('') : '') + '</main></body></html>';
+			((g.doctrines || []).length ? '<h2>Doctrines</h2>' + g.doctrines.map(doc).join('') : '') + research + agency + generals + '</main></body></html>';
 	}
 
 	function exportMenu(anchor, g) {

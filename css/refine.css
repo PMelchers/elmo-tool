@@ -537,3 +537,53 @@ body.gd-picking .node:hover { border-color: var(--accent); }
 .gd-doc-folder > b { width: 110px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #98a5b1; }
 .gd-mio-org:disabled { opacity: .4; cursor: default; }
 @media (max-width: 1100px) { .doc-wrap { grid-template-columns: 1fr; } .doc-wrap .mio-side { border-left: 0; border-top: 2px solid #4b4430; } }
+
+/* ---------- guides: research tree and intelligence agency ---------- */
+.gd-long{width:100%;resize:vertical;min-height:60px;line-height:1.5}
+.res-folders{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.res-wrap{overflow:auto;max-height:560px;min-height:200px;flex:none;background:#15191e;border:1px solid var(--line,#333d47);border-radius:8px;padding:6px;margin-bottom:12px}
+.res-canvas{position:relative}
+.res-lines{position:absolute;inset:0;pointer-events:none}
+.res-lines path{fill:none;stroke:#4a5662;stroke-width:2}
+.res-node{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;padding:2px 3px;background:#232a31;border:1px solid #46525e;border-radius:5px;color:#dde5ec;cursor:pointer;overflow:visible;font:inherit}
+.res-node:hover{border-color:#d8c27a;z-index:2}
+.res-node.on{background:#2f3a2a;border-color:#8fbf5f;box-shadow:0 0 0 1px #8fbf5f}
+.res-node .res-pic{width:100%;height:32px}
+.res-name{width:100%;font-size:10.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.res-node small{position:absolute;left:3px;top:1px;font-size:9px;color:#8d99a5;text-shadow:0 0 3px #000}
+.res-ord{position:absolute;right:-7px;top:-7px;width:20px;height:20px;font-size:11px}
+.res-pic,.agc-pic{display:flex;align-items:center;justify-content:center;flex:none;color:#7b8793;position:relative}
+.gd-step .res-pic{width:64px;height:40px}
+.res-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.res-img:not([hidden]){background:#232a31}
+.res-node.on .res-img:not([hidden]){background:#2f3a2a}
+.agc-board{display:flex;gap:10px;overflow-x:auto;flex:none;align-items:flex-start;padding:10px;background:#15191e;border:1px solid var(--line,#333d47);border-radius:8px;margin-bottom:12px}
+.agc-branch{flex:1 1 0;min-width:150px;display:flex;flex-direction:column;gap:6px}
+.agc-head{text-align:center;font-weight:700;color:#eadfc2;border-bottom:1px solid #3a444e;padding-bottom:4px}
+.agc-up{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;background:#232a31;border:1px solid #46525e;border-radius:6px;color:#dde5ec;cursor:pointer;font:inherit}
+.agc-up:hover:not(:disabled){border-color:#d8c27a}
+.agc-up.on{background:#2f3a2a;border-color:#8fbf5f}
+.agc-up:disabled{cursor:default}
+.agc-up .agc-pic{width:100%;height:46px}
+.gd-step .agc-pic{width:56px;height:40px}
+.agc-name{font-size:11.5px;text-align:center;line-height:1.2}
+.agc-lv{display:flex;gap:3px}
+.agc-lv i{width:12px;height:4px;border-radius:2px;background:#48535e}
+.agc-lv i.on{background:#8fbf5f}
+
+/* ---------- guides: generals and field marshals ---------- */
+.cmd-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px;max-height:560px;min-height:120px;overflow:auto;flex:none;align-content:start;padding:8px;background:#15191e;border:1px solid var(--line,#333d47);border-radius:8px;margin-bottom:12px}
+.cmd-head{grid-column:1/-1;font-weight:700;color:#eadfc2;border-bottom:1px solid #3a444e;padding:2px 0 4px}
+.cmd-card{position:relative;display:flex;gap:10px;align-items:flex-start;text-align:left;padding:8px;background:#232a31;border:1px solid #46525e;border-radius:6px;color:#dde5ec;cursor:pointer;font:inherit}
+.cmd-card:hover{border-color:#d8c27a}
+.cmd-card.on{background:#2f3a2a;border-color:#8fbf5f}
+.cmd-pic{position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:56px;height:72px;background:#15191e;border:1px solid #3a444e;border-radius:4px;overflow:hidden;color:#6d7a86}
+.cmd-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cmd-img:not([hidden]){background:#15191e}
+.cmd-body{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cmd-body b{font-size:13px}
+.cmd-body small{font-size:11.5px;color:#98a5b1}
+.cmd-traits{display:flex;flex-wrap:wrap;gap:3px}
+.cmd-traits i{font-style:normal;font-size:10.5px;padding:1px 5px;border:1px solid #46525e;border-radius:3px;color:#c8d2db}
+.cmd-ord{position:absolute;right:6px;top:6px;width:20px;height:20px;font-size:11px}
+.gd-step .cmd-pic{width:44px;height:56px}

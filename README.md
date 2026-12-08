@@ -96,6 +96,10 @@ The top bar switches between **Trees, Designer, Templates and Guides**.
 
 Opening a mod also lists its MIOs (`common/military_industrial_organization/organizations`) in the tree switcher, under "MIO · <country>". Each trait is a node: drag to move, link to set parents, and edit bonuses (equipment, production, organization modifiers) with autocomplete. Traits inherited through `include = generic_..._organization` live in the template file, so only traits written in the organization's own file appear.
 
+## Research, agency and commanders in guides
+
+Every guide has a **Research** tab and an **Agency** tab. In Research, click technologies in the game's research trees (base game with the helper, plus the open mod) in the order to research them and write why. In Agency, write what to do with the intelligence agency and click the upgrades in the order to buy them. In **Commanders**, pick the field marshals, generals and admirals to use (portraits, skills and traits from the game or your mod) and write what each is for. All three are part of all exports. A mod that replaces game folders (`replace_path` in `descriptor.mod`) shows only its own content there.
+
 ## Doctrines
 
 The **Doctrines** tab shows the grand doctrines and subdoctrines of the base game (with the helper) and of the open mod (`common/doctrines`: folders, grand doctrines, tracks, subdoctrines), for the army, navy, air force and special forces, drawn like the game's doctrine screen. Pick a subdoctrine under each track to see its rewards along the mastery line and the grand doctrine's milestone; click anything to read its bonuses. **Add to a guide** puts the grand doctrine in a guide, where you choose the subdoctrine for each track in the order to take them and write why. Guides export and publish them too.

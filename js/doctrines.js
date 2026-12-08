@@ -116,7 +116,8 @@
 	};
 
 	/** Base game + mod: a mod file with the same path replaces the game's file, a mod definition with the same id wins. */
-	D.build = function (game, gameLoc, mod, modLoc) {
+	D.build = function (game, gameLoc, mod, modLoc, replaced) {
+		game = FB.withoutReplaced(game || {}, replaced);
 		const loc = Object.assign({}, gameLoc || {}, modLoc || {});
 		const all = [], seen = new Set();
 		const add = (o) => { const k = o.kind + ':' + o.id; if (seen.has(k)) return; seen.add(k); all.push(o); };
@@ -166,7 +167,7 @@
 				gameCache = { game, loc: gameLoc };
 			}
 		} catch (e) { /* game not available: mod only */ }
-		D.build(game, gameLoc, FB.ws.active ? FB.ws.doctrineFiles || {} : {}, FB.ws.active ? FB.ws.loc : {});
+		D.build(game, gameLoc, FB.ws.active ? FB.ws.doctrineFiles || {} : {}, FB.ws.active ? FB.ws.loc : {}, FB.ws.active ? FB.ws.replacePaths : null);
 		D.sig = sig(); D.loading = false;
 		const nMod = D.grands.concat(D.subs).filter((o) => o.src === 'mod').length;
 		D.status = `${D.grands.length} grand doctrines · ${D.subs.length} subdoctrines` + (FB.ws.active ? ` · ${nMod} from your mod` : '') + (FB.server && FB.server.active ? '' : ' (start Elmo tool with the helper to see the base game too)');

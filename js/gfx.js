@@ -14,7 +14,7 @@
 		let ifc;
 		try { ifc = await dirHandle.getDirectoryHandle('interface'); } catch (e) { return; }
 		const files = [];
-		await FB.fsutil.walk(ifc, '', files, 0, (n, base) => /\.gfx$/i.test(n) && (wide || (base === '' && /module|equipmentdesigner|^goals\.gfx$|focus|subunit|idea|countrytechnologyview|countrytechtreeview/i.test(n)) || /^(military_industrial_organization|doctrines)\//i.test(base)));   // MIO trait and doctrine icons live in subfolders
+		await FB.fsutil.walk(ifc, '', files, 0, (n, base) => /\.gfx$/i.test(n) && (wide || (base === '' && /module|equipmentdesigner|^goals\.gfx$|focus|subunit|idea|countrytechnologyview|countrytechtreeview|^technologies\.gfx$|intelligenceagency|portraits/i.test(n)) || /^(military_industrial_organization|doctrines)\//i.test(base)));   // MIO trait and doctrine icons live in subfolders
 		for (const f of files) {
 			let text;
 			try { text = await FB.fsutil.readText(f.handle); } catch (e) { continue; }
@@ -88,6 +88,16 @@
 		const k = String(name).toLowerCase();
 		G.sprites.set(k, { name, local: true, data: dataUrl, root: '', file: '' });
 		cache.delete(k); icMem.set(k, dataUrl); G.ready = true;
+	};
+
+	/** A picture given by its file path instead of a sprite name (portraits in many mods). */
+	G.addPath = function (file, fromMod) {
+		const k = String(file).replace(/\\/g, '/').toLowerCase();
+		const mod = fromMod && FB.ws.active && FB.ws.serverMode && FB.ws.path;
+		const root = mod ? FB.ws.path : FB.server.active && FB.server.info ? FB.server.info.game : '';
+		const had = G.sprites.get(k);
+		if (root && (!had || had.root !== root)) { G.sprites.set(k, { name: k, root, file: String(file), frames: 1 }); cache.delete(k); }
+		return k;
 	};
 
 	/** Loads the sprite lists and redraws the focus tree so it shows the focus pictures. */

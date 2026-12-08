@@ -10,7 +10,7 @@ global.localStorage = { getItem() { return null; }, setItem() {} };
 global.document = { addEventListener() {}, getElementById() { return null; }, querySelector() { return null }, querySelectorAll() { return []; }, body: { classList: { toggle() {}, add() {}, remove() {} }, dataset: {} } };
 global.confirm = () => true;
 
-['util', 'devmode', 'icons', 'server', 'catalog', 'model', 'codegen', 'diff', 'importer', 'workspace', 'spirits', 'modes', 'mio', 'mios', 'doctrines', 'guides'].forEach((f) => {
+['util', 'devmode', 'icons', 'server', 'catalog', 'model', 'codegen', 'diff', 'importer', 'workspace', 'spirits', 'modes', 'mio', 'mios', 'doctrines', 'research', 'commanders', 'guides'].forEach((f) => {
 	const file = path.join(ROOT, 'js', f + '.js');
 	vm.runInThisContext(fs.readFileSync(file, 'utf8'), { filename: file });
 });

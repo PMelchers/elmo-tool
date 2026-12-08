@@ -62,6 +62,30 @@
 		return ws.load(dir, onProgress, { server: true, path: info.path, name: label || info.name });
 	};
 
+	/** Game files minus the folders a mod switches off with replace_path (that folder only, not its subfolders). */
+	FB.withoutReplaced = function (files, replaced) {
+		if (!replaced || !replaced.size) return files;
+		const out = {};
+		Object.keys(files).forEach((p) => { if (!replaced.has(p.slice(0, p.lastIndexOf('/')).toLowerCase())) out[p] = files[p]; });
+		return out;
+	};
+	/** Reads folders of the base game through the helper: dirs = [[path, nameRegex]], plus the English texts. */
+	FB.readGame = async function (dirs, locRe) {
+		await FB.server.post('open', { path: FB.server.info.game });
+		const dir = FB.server.dir(FB.server.info.game, 'game');
+		const open = async (path) => { let d = dir; for (const p of path.split('/')) d = await d.getDirectoryHandle(p); return d; };
+		const files = {}, loc = {};
+		for (const [path, re] of dirs) {
+			const list = [];
+			try { await walk(await open(path), path + '/', list, 0, (n) => re.test(n)); } catch (e) { continue; }
+			for (const f of list) files[f.path] = await readText(f.handle);
+		}
+		const lf = [];
+		try { await walk(await open('localisation/english'), '', lf, 0, (n) => locRe.test(n)); } catch (e) { /* no texts */ }
+		for (const f of lf) FB.importer.parseLoc(await readText(f.handle), loc);
+		return { files, loc };
+	};
+
 	ws.load = async function (dir, onProgress, opts) {
 		opts = opts || {};
 		const say = (m) => { if (onProgress) onProgress(m); };
@@ -73,7 +97,9 @@
 			try { nf = await common.getDirectoryHandle('national_focus'); } catch (e) { nf = null; }
 			try { mioDir = await (await common.getDirectoryHandle('military_industrial_organization')).getDirectoryHandle('organizations'); } catch (e) { mioDir = null; }
 		} catch (e) { /* no common folder */ }
-		if (!nf && !mioDir && !docDir) throw new Error('That folder has no common/national_focus, military_industrial_organization or doctrines folder. Pick the mod\'s root folder (the one with descriptor.mod).');
+		let hasData = false;
+		for (const p of ['common/technologies', 'common/characters']) { try { let d = dir; for (const s of p.split('/')) d = await d.getDirectoryHandle(s); hasData = true; } catch (e) { /* not there */ } }
+		if (!nf && !mioDir && !docDir && !hasData) throw new Error('That folder has no common/national_focus, military_industrial_organization, doctrines, technologies or characters folder. Pick the mod\'s root folder (the one with descriptor.mod).');
 		const found = [], mioFound = [];
 		if (nf) await walk(nf, 'common/national_focus/', found, 0, (n) => /\.txt$/i.test(n));
 		if (mioDir) await walk(mioDir, 'common/military_industrial_organization/organizations/', mioFound, 0, (n) => /\.txt$/i.test(n));
@@ -108,6 +134,25 @@
 			await walk(docDir, 'common/doctrines/', df, 0, (n) => /\.txt$/i.test(n));
 			for (const f of df) { say('Reading doctrines…'); doctrineFiles[f.path] = await readText(f.handle); }
 		}
+		const replacePaths = new Set();   // folders of the base game the mod switches off
+		const descriptor = await tryRead(dir, 'descriptor.mod');
+		if (descriptor) descriptor.replace(/^\s*replace_path\s*=\s*"([^"]+)"/gm, (m, p) => { replacePaths.add(p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()); return m; });
+		const commanderFiles = {};   // characters, leader traits and country histories: path -> text
+		for (const [path, re] of (FB.commanders ? FB.commanders.DIRS : [])) {
+			let d = dir;
+			try { for (const p of path.split('/')) d = await d.getDirectoryHandle(p); } catch (e) { continue; }
+			const cf = [];
+			await walk(d, path + '/', cf, 0, (n) => re.test(n));
+			for (const f of cf) { say('Reading generals…'); commanderFiles[f.path] = await readText(f.handle); }
+		}
+		const researchFiles = {};   // technologies, agency upgrades and the research screen: path -> text
+		for (const [path, re] of (FB.research ? FB.research.DIRS : [])) {
+			let d = dir;
+			try { for (const p of path.split('/')) d = await d.getDirectoryHandle(p); } catch (e) { continue; }
+			const rf = [];
+			await walk(d, path + '/', rf, 0, (n) => re.test(n));
+			for (const f of rf) { say('Reading research…'); researchFiles[f.path] = await readText(f.handle); }
+		}
 		const locFiles = {}, locIndex = {}, loc = {};
 		let locDir = null;
 		try { locDir = await dir.getDirectoryHandle('localisation'); } catch (e) { locDir = null; }
@@ -127,7 +172,7 @@
 		}
 		trees.sort((a, b) => (a.kind === 'mio' ? 1 : 0) - (b.kind === 'mio' ? 1 : 0) || (a.tag || '~').localeCompare(b.tag || '~') || String(a.id).localeCompare(String(b.id)));
 		if (FB.state.project.focuses.length && FB.isChanged(FB.state.project, FB.state.baseline) && !ws.active && !confirm('You have unsaved changes in the open project. Opening a mod replaces it. Continue?')) return null;
-		Object.assign(ws, { active: true, name: opts.name || dir.name, dir, files, trees, doctrineFiles, loc, locFiles, locIndex, current: null, projects: {}, baselines: {}, stats: {}, versions: [], sharedBlocks: shared,
+		Object.assign(ws, { active: true, name: opts.name || dir.name, dir, files, trees, doctrineFiles, researchFiles, commanderFiles, replacePaths, loc, locFiles, locIndex, current: null, projects: {}, baselines: {}, stats: {}, versions: [], sharedBlocks: shared,
 			serverMode: !!opts.server, path: opts.path || '',
 			backupDir: opts.server && FB.server.info ? FB.server.dir(FB.server.info.backupRoot, 'Focus Builder backups') : null });
 		if (FB.spirits) FB.spirits.load(ws, ideaFiles);
