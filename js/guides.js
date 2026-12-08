@@ -5,14 +5,14 @@
 	'use strict';
 	const h = FB.h;
 	const LS_KEY = 'focusbuilder.guides.v1';
-	const TABS = [['focus', 'Focus order', 'tree'], ['tank', 'Tank design', 'tank'], ['ship', 'Ship design', 'anchor'], ['templates', 'Templates', 'users'], ['mio', 'MIO', 'factory'], ['doctrines', 'Doctrines', 'star'], ['research', 'Research', 'flask'], ['agency', 'Agency', 'eye'], ['generals', 'Commanders', 'users'], ['text', 'Explanation', 'scroll'], ['images', 'Images', 'image']];
+	const TABS = [['focus', 'Focus order', 'tree'], ['tank', 'Tank design', 'tank'], ['ship', 'Ship design', 'anchor'], ['templates', 'Templates', 'users'], ['mio', 'MIO', 'factory'], ['doctrines', 'Doctrines', 'star'], ['research', 'Research', 'flask'], ['agency', 'Agency', 'eye'], ['generals', 'Commanders', 'users'], ['production', 'Production', 'factory'], ['text', 'Explanation', 'scroll'], ['images', 'Images', 'image']];
 	const G = { list: [], cur: null, tab: 'focus', treeKey: '', status: '', view: 'mine' };
 	let root, body, overlaySel = null, overlayId = '';
 
 	/* ---------- storage ---------- */
-	const load = () => { try { G.list = JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch (e) { G.list = []; } G.list.forEach((g) => { if (!Array.isArray(g.images)) g.images = []; if (!Array.isArray(g.mio)) g.mio = []; if (!Array.isArray(g.doctrines)) g.doctrines = []; if (!Array.isArray(g.research)) g.research = []; if (!Array.isArray(g.agency)) g.agency = []; if (!Array.isArray(g.generals)) g.generals = []; }); };
+	const load = () => { try { G.list = JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch (e) { G.list = []; } G.list.forEach((g) => { if (!Array.isArray(g.images)) g.images = []; if (!Array.isArray(g.mio)) g.mio = []; if (!Array.isArray(g.doctrines)) g.doctrines = []; if (!Array.isArray(g.research)) g.research = []; if (!Array.isArray(g.agency)) g.agency = []; if (!Array.isArray(g.generals)) g.generals = []; if (!Array.isArray(g.production)) g.production = []; }); };
 	const persist = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(G.list)); } catch (e) { /* storage unavailable */ } };
-	const newGuide = (title) => ({ id: FB.uid(), title: title || 'New guide', tag: '', summary: '', focus: [], tanks: [], ships: [], templates: [], mio: [], doctrines: [], research: [], researchNote: '', agency: [], agencyNote: '', generals: [], generalsNote: '', text: [], images: [], created: new Date().toISOString(), updated: new Date().toISOString() });
+	const newGuide = (title) => ({ id: FB.uid(), title: title || 'New guide', tag: '', summary: '', focus: [], tanks: [], ships: [], templates: [], mio: [], doctrines: [], research: [], researchNote: '', agency: [], agencyNote: '', generals: [], generalsNote: '', production: [], productionNote: '', text: [], images: [], created: new Date().toISOString(), updated: new Date().toISOString() });
 	const cur = () => G.list.find((g) => g.id === G.cur) || null;
 	const save = (g) => { g.updated = new Date().toISOString(); persist(); if (g.id === overlayId) applyOverlay(); };
 
@@ -176,7 +176,8 @@
 		g.templates.forEach((t) => (t.rows || []).flat().concat(t.support || []).forEach((c) => c && out.push(c.icon)));
 		(g.mio || []).forEach((p) => { out.push(p.icon); p.steps.forEach((s) => out.push(s.icon)); });
 		(g.doctrines || []).forEach((p) => { out.push(p.icon); p.picks.forEach((s) => out.push(s.icon)); });
-		(g.research || []).concat(g.agency || [], g.generals || []).forEach((s) => out.push(s.icon));
+		(g.research || []).concat(g.agency || [], g.generals || [], g.production || []).forEach((s) => out.push(s.icon));
+		(g.production || []).forEach((l) => { if (l.mio) out.push(l.mio.icon); });
 		return out.filter(Boolean);
 	}
 
@@ -241,7 +242,7 @@
 		nationName: (tag) => natLabel(tag),
 		async importGuide(x) {
 			const g = Object.assign(newGuide(x.title), x, { id: FB.uid() });
-			['focus', 'tanks', 'ships', 'templates', 'mio', 'doctrines', 'research', 'agency', 'generals', 'text', 'images'].forEach((k) => { if (!Array.isArray(g[k])) g[k] = []; });
+			['focus', 'tanks', 'ships', 'templates', 'mio', 'doctrines', 'research', 'agency', 'generals', 'production', 'text', 'images'].forEach((k) => { if (!Array.isArray(g[k])) g[k] = []; });
 			await storeImported(g);
 			G.list.push(g); persist();
 			return g;
@@ -272,7 +273,7 @@
 					for (const x of (Array.isArray(a) ? a : [a])) {
 						if (!x || typeof x !== 'object' || !Array.isArray(x.focus)) { bad++; continue; }
 						const g = Object.assign(newGuide(x.title), x, { id: FB.uid() });
-						['tanks', 'ships', 'templates', 'mio', 'doctrines', 'research', 'agency', 'generals', 'text', 'images'].forEach((k) => { if (!Array.isArray(g[k])) g[k] = []; });
+						['tanks', 'ships', 'templates', 'mio', 'doctrines', 'research', 'agency', 'generals', 'production', 'text', 'images'].forEach((k) => { if (!Array.isArray(g[k])) g[k] = []; });
 						await storeImported(g);
 						add.push(g);
 					}
@@ -351,7 +352,7 @@
 		col.appendChild(h('button', { class: 'dzf-btn gold', onclick: () => pickNation('', (tag) => { const g = newGuide(tag ? natLabel(tag) + ' guide' : 'Guide ' + (G.list.length + 1)); g.tag = tag; G.list.push(g); G.cur = g.id; G.tab = 'focus'; G.treeKey = ''; persist(); render(); }, true) }, FB.icon('plus', 15), 'New guide'));
 		if (!G.list.length) col.appendChild(h('div', { class: 'tp-empty' }, 'No guides yet. A guide collects a focus order, your tank and ship designs, division templates and your own text for one nation.'));
 		G.list.forEach((g) => col.appendChild(h('button', { class: 'tp-item' + (g.id === G.cur ? ' on' : ''), onclick: () => { G.cur = g.id; render(); } },
-			h('b', {}, g.title || '(untitled)'), h('small', {}, (g.tag ? g.tag + ' · ' : '') + g.focus.filter((s) => s.type === 'focus').length + ' focuses · ' + g.tanks.length + ' tanks · ' + g.ships.length + ' ships · ' + g.templates.length + ' templates' + ((g.mio || []).length ? ' · ' + g.mio.length + ' MIO' : '') + ((g.doctrines || []).length ? ' · ' + g.doctrines.length + ' doctrine' + (g.doctrines.length === 1 ? '' : 's') : '') + ((g.research || []).length ? ' · ' + g.research.length + ' techs' : '') + ((g.agency || []).length || g.agencyNote ? ' · agency' : '') + ((g.generals || []).length ? ' · ' + g.generals.length + ' commanders' : '')))));
+			h('b', {}, g.title || '(untitled)'), h('small', {}, (g.tag ? g.tag + ' · ' : '') + g.focus.filter((s) => s.type === 'focus').length + ' focuses · ' + g.tanks.length + ' tanks · ' + g.ships.length + ' ships · ' + g.templates.length + ' templates' + ((g.mio || []).length ? ' · ' + g.mio.length + ' MIO' : '') + ((g.doctrines || []).length ? ' · ' + g.doctrines.length + ' doctrine' + (g.doctrines.length === 1 ? '' : 's') : '') + ((g.research || []).length ? ' · ' + g.research.length + ' techs' : '') + ((g.agency || []).length || g.agencyNote ? ' · agency' : '') + ((g.generals || []).length ? ' · ' + g.generals.length + ' commanders' : '') + ((g.production || []).length ? ' · ' + g.production.length + ' production lines' : '')))));
 		return col;
 	}
 
@@ -368,10 +369,10 @@
 			h('button', { class: 'dzf-btn', onclick: () => { const c = JSON.parse(JSON.stringify(g)); c.id = FB.uid(); c.title += ' (copy)'; G.list.push(c); G.cur = c.id; persist(); render(); } }, FB.icon('copy', 14), 'Duplicate'),
 			h('button', { class: 'dzf-btn', onclick: () => { if (confirm('Delete the guide "' + g.title + '"?')) { G.list = G.list.filter((x) => x.id !== g.id); dropImages(g, g.images || []); G.cur = null; persist(); render(); } } }, FB.icon('trash', 14), 'Delete')));
 		sec.appendChild(h('label', { class: 'fld' }, h('span', { class: 'fld-l' }, 'Short summary'), h('input', { type: 'text', value: g.summary, placeholder: 'One line that tells the reader what this guide is about', oninput: (e) => { g.summary = e.target.value; save(g); } })));
-		const counts = { focus: g.focus.filter((s) => s.type === 'focus').length, tank: g.tanks.length, ship: g.ships.length, templates: g.templates.length, mio: (g.mio || []).length, doctrines: (g.doctrines || []).length, research: (g.research || []).length, agency: (g.agency || []).length, generals: (g.generals || []).length, text: g.text.length, images: g.images.length };
+		const counts = { focus: g.focus.filter((s) => s.type === 'focus').length, tank: g.tanks.length, ship: g.ships.length, templates: g.templates.length, mio: (g.mio || []).length, doctrines: (g.doctrines || []).length, research: (g.research || []).length, agency: (g.agency || []).length, generals: (g.generals || []).length, production: (g.production || []).length, text: g.text.length, images: g.images.length };
 		sec.appendChild(h('div', { class: 'gd-tabs' }, TABS.map(([k, label, icon]) => h('button', { class: G.tab === k ? 'on' : '', onclick: () => { G.tab = k; render(); } }, FB.icon(icon, 15), label, h('span', { class: 'dzf-count' }, counts[k])))));
 		const pane = h('div', { class: 'gd-pane' });
-		({ focus: focusTab, tank: (p, x) => designTab(p, x, 'tank'), ship: (p, x) => designTab(p, x, 'ship'), templates: templatesTab, mio: mioTab, doctrines: doctrineTab, research: researchTab, agency: agencyTab, generals: generalsTab, text: textTab, images: imagesTab })[G.tab](pane, g);
+		({ focus: focusTab, tank: (p, x) => designTab(p, x, 'tank'), ship: (p, x) => designTab(p, x, 'ship'), templates: templatesTab, mio: mioTab, doctrines: doctrineTab, research: researchTab, agency: agencyTab, generals: generalsTab, production: productionTab, text: textTab, images: imagesTab })[G.tab](pane, g);
 		sec.appendChild(pane);
 		return sec;
 	}
@@ -669,6 +670,99 @@
 	}
 	const commanderLine = (s) => ((FB.commanders && FB.commanders.ROLES[s.role]) || 'General') + ' · skill ' + (s.skill || 0);
 
+	/* ---------- tab: Production (production lines like in the game: factories and an organization per line) ---------- */
+	const setupOf = (g) => Object.assign({ mils: 0, docks: 0, efficiency: 50, bonus: 0 }, g.productionSetup);
+	const prodPic = (icon) => h('span', { class: 'prd-pic' }, FB.icon('factory', 22), icon && FB.gfx ? FB.gfx.picture(icon, 'prd-img') : null);
+	const mioLogo = (icon) => (FB.mios ? FB.mios.logo(icon, 24) : null);
+	const resText = (l) => Object.entries(l.resources || {}).map(([k, v]) => (l.domain === 'nav' ? v : v * (l.factories || 0)) + ' ' + FB.production.resourceName(k));
+	function newLine(g, id, design) {
+		const P = FB.production, it = P.item(id);
+		let cost = it ? it.cost : 0;
+		if (design && FB.designer && FB.designer.hasData()) { const sn = FB.designer.snapshot(design); if (sn.cost) cost = sn.cost; }
+		return { id, name: design ? design.name : P.nameOf(id, g.tag), sub: it ? P.typeName(id) : '', icon: keepPic(P.iconOf(id, g.tag)), domain: it ? it.domain : design && design.domain === 'naval' ? 'nav' : 'mil',
+			factories: 1, amount: 0, cost, resources: it ? Object.assign({}, it.resources) : {}, mio: null, note: '' };
+	}
+	/** The list to choose what a new production line builds. */
+	function pickEquipment(g, group) {
+		const P = FB.production;
+		const list = h('div', { class: 'prd-picklist' });
+		let q = '', old = false, close = null;
+		const add = (line) => { if (!Array.isArray(g.production)) g.production = []; g.production.push(line); save(g); close(); render(); };
+		const row = (icon, name, sub, fn) => h('button', { class: 'prd-pickrow', onclick: fn }, prodPic(icon), h('span', {}, h('b', {}, name), h('small', {}, sub)));
+		const draw = () => {
+			list.innerHTML = '';
+			const mine = FB.designer ? FB.designer.saved().filter((d) => (group === 'naval' ? d.domain === 'naval' : group === 'armor' && d.domain !== 'naval')) : [];
+			const shown = mine.filter((d) => !q || d.name.toLowerCase().includes(q));
+			if (shown.length) { list.appendChild(h('div', { class: 'cmd-head' }, 'Your designs')); shown.forEach((d) => list.appendChild(row(P.iconOf(d.variant, g.tag), d.name, P.typeName(d.variant), () => add(newLine(g, d.variant, d))))); }
+			let items = [...P.items.values()].filter((it) => it.group === group).map((it) => ({ it, name: P.nameOf(it.id, g.tag), type: P.typeName(it.id) }));
+			if (q) items = items.filter((x) => (x.name + ' ' + x.type + ' ' + x.it.id).toLowerCase().includes(q));
+			items.sort((a, b) => a.it.archetype.localeCompare(b.it.archetype) || a.it.year - b.it.year || a.it.id.localeCompare(b.it.id));
+			if (items.length) list.appendChild(h('div', { class: 'cmd-head' }, 'Equipment'));
+			items.slice(0, old ? 400 : 200).forEach((x) => list.appendChild(row(P.iconOf(x.it.id, g.tag), x.name, [x.type !== x.name ? x.type : '', x.it.year || '', x.it.cost + ' IC', x.it.src === 'mod' ? 'your mod' : ''].filter(Boolean).join(' · '), () => add(newLine(g, x.it.id)))));
+			if (!items.length && !shown.length) list.appendChild(h('div', { class: 'tp-empty' }, 'Nothing found.'));
+		};
+		draw();
+		close = FB.ui.modal('Add a production line: ' + P.CATEGORIES.find((c) => c[0] === group)[1], h('div', { class: 'prd-picker' },
+			h('input', { type: 'search', placeholder: 'Search…', oninput: (e) => { q = e.target.value.toLowerCase(); draw(); } }), list), { wide: true });
+	}
+	/** The organizations that can work on a line, like the MIO button in the game. */
+	function pickMio(g, line) {
+		const M = FB.mios, P = FB.production;
+		let all = false, close = null;
+		const list = h('div', { class: 'prd-picklist' });
+		const set = (mio) => { line.mio = mio; save(g); close(); render(); };
+		const draw = () => {
+			list.innerHTML = '';
+			const orgs = (g.tag ? M.forNation(g.tag) : M.list.filter((o) => !o.archetype));
+			const fit = orgs.filter((o) => P.fits(o, line.id));
+			const show = all ? orgs : fit;
+			if (line.mio) list.appendChild(h('button', { class: 'prd-pickrow', onclick: () => set(null) }, h('span', {}, h('b', {}, 'No organization'), h('small', {}, 'Take it off this line'))));
+			show.slice(0, 200).forEach((o) => { const icon = M.iconOf(o); list.appendChild(h('button', { class: 'prd-pickrow', onclick: () => set({ id: o.id, name: o.name, icon: keepPic(icon) }) }, M.logo(icon, 34), h('span', {}, h('b', {}, o.name), h('small', {}, [o.tags.length ? o.tags.join(', ') : 'generic', fit.includes(o) ? '' : 'does not fit this equipment', o.src === 'mod' ? 'your mod' : ''].filter(Boolean).join(' · '))))); });
+			if (!show.length) list.appendChild(h('div', { class: 'tp-empty' }, orgs.length ? 'No organization works on this equipment.' : 'No organizations loaded.'));
+		};
+		draw();
+		close = FB.ui.modal('Organization for ' + line.name, h('div', { class: 'prd-picker' },
+			h('label', { class: 'prd-all' }, h('input', { type: 'checkbox', onchange: (e) => { all = e.target.checked; draw(); } }), ' Show every organization of this nation'), list), { wide: true });
+	}
+	function productionTab(pane, g) {
+		const P = FB.production, M = FB.mios;
+		if (!Array.isArray(g.production)) g.production = [];
+		pane.appendChild(guideText(g, 'productionNote', 'About your production (optional)', 'For example: what to build first, when to switch lines, how much of each to stockpile…'));
+		needData(P, 'production');
+		if (M && !M.ready && !M.loading) M.load(false).then(() => { if (G.tab === 'production') render(); });
+		const setup = setupOf(g), total = P ? P.totals(g.production) : { mil: 0, nav: 0, resources: {} };
+		const setSetup = (k, v) => { g.productionSetup = Object.assign(setupOf(g), { [k]: Math.max(0, Number(v) || 0) }); save(g); render(); };
+		const num = (k, title) => h('input', { type: 'number', min: 0, class: 'prd-num', value: setup[k] || '', placeholder: '0', title, onchange: (e) => setSetup(k, e.target.value) });
+		const used = (label, n, k) => h('div', { class: 'prd-total' + (setup[k] && n > setup[k] ? ' over' : '') }, h('span', {}, label), h('b', {}, n + ' / '), num(k, 'How many the player has (0 = not set)'));
+		pane.appendChild(h('div', { class: 'prd-top' },
+			used('Military factories', total.mil, 'mils'), used('Dockyards', total.nav, 'docks'),
+			h('div', { class: 'prd-total', title: 'Used for the output estimate of military factories' }, h('span', {}, 'Efficiency %'), num('efficiency', 'Production efficiency')),
+			h('div', { class: 'prd-total', title: 'Used for the output estimate' }, h('span', {}, 'Output bonus %'), num('bonus', 'Factory output from industry, spirits and so on')),
+			h('div', { class: 'prd-res' }, Object.entries(total.resources).map(([k, v]) => h('span', {}, P.resourceName(k) + ' ', h('b', {}, v))))));
+		if (!P || !P.items.size) pane.appendChild(h('div', { class: 'tp-empty' }, P && P.loading ? 'Reading equipment…' : 'No equipment found. Start Elmo tool with the helper for the base game, or open a mod that has common/units/equipment.'));
+		else pane.appendChild(h('div', { class: 'gd-bar prd-add' }, h('b', {}, 'Add a production line'), P.CATEGORIES.map(([k, label]) => h('button', { class: 'dzf-btn', onclick: () => pickEquipment(g, k) }, FB.icon('plus', 14), label))));
+		if (!g.production.length) pane.appendChild(h('div', { class: 'tp-empty' }, 'No production lines yet.'));
+		g.production.forEach((l, i) => {
+			const max = P ? P.maxFactories(l) : 150, nav = l.domain === 'nav';
+			const setF = (n) => { l.factories = Math.max(0, Math.min(max, Math.round(Number(n) || 0))); save(g); render(); };
+			const step = (d) => h('button', { class: 'prd-step', title: (d > 0 ? 'Add ' : 'Remove ') + Math.abs(d), onclick: () => setF(l.factories + d) }, (d > 0 ? '+' : '−') + (Math.abs(d) > 1 ? Math.abs(d) : ''));
+			const lit = Math.min(15, l.factories);
+			pane.appendChild(h('div', { class: 'prd-line' },
+				h('div', { class: 'prd-head' }, h('span', { class: 'gd-num' }, i + 1), h('input', { type: 'text', class: 'prd-name', value: l.name, oninput: (e) => { l.name = e.target.value; save(g); } }),
+					h('button', { class: 'prd-mio' + (l.mio ? ' on' : ''), title: l.mio ? l.mio.name + ' (click to change)' : 'Put an organization on this line', disabled: !M || !M.list.length, onclick: () => pickMio(g, l) }, l.mio ? mioLogo(l.mio.icon) : FB.icon('factory', 14), h('span', {}, l.mio ? l.mio.name : '+ MIO')),
+					h('span', { class: 'prd-count', title: nav ? 'Dockyards on this line' : 'Military factories on this line' }, FB.icon(nav ? 'anchor' : 'factory', 14), step(-1), h('input', { type: 'number', min: 0, max, value: l.factories, onchange: (e) => setF(e.target.value) }), step(1)),
+					rowTools(g.production, i, g)),
+				h('div', { class: 'prd-body' },
+					h('div', { class: 'prd-item' }, h('div', { class: 'prd-rate' }, h('span', {}, l.sub || (nav ? 'Ship' : 'Equipment')), h('b', {}, P ? P.rateText(l, setup) : '')), prodPic(l.icon)),
+					h('div', { class: 'prd-quick' }, step(10), step(5)),
+					h('div', { class: 'prd-grid', title: l.factories + ' of at most ' + max }, Array.from({ length: 15 }, (x, k) => h('span', { class: k < lit ? 'on' : '' }, FB.icon(nav ? 'anchor' : 'factory', 15))), l.factories > 15 ? h('b', {}, '+' + (l.factories - 15)) : null),
+					h('div', { class: 'prd-need' }, resText(l).map((t) => h('span', {}, t)), nav ? h('label', {}, 'Build ', h('input', { type: 'number', min: 0, class: 'prd-num', value: l.amount || '', placeholder: '∞', onchange: (e) => { l.amount = Math.max(0, Number(e.target.value) || 0); save(g); render(); } })) : null)),
+				noteBox(l, g, 'Why this line, and when to change it? (optional)')));
+		});
+	}
+	const lineText = (l) => [l.sub && l.sub !== l.name ? l.sub : '', (l.factories || 0) + (l.domain === 'nav' ? ' dockyards' : ' factories'), l.amount ? 'build ' + l.amount : '', l.mio ? 'MIO: ' + l.mio.name : ''].filter(Boolean).join(' · ');
+	const factoryLine = (g) => { const t = FB.production ? FB.production.totals(g.production) : { mil: 0, nav: 0 }, s = setupOf(g); return 'Military factories: ' + t.mil + (s.mils ? ' of ' + s.mils : '') + (t.nav || s.docks ? ' · Dockyards: ' + t.nav + (s.docks ? ' of ' + s.docks : '') : ''); };
+
 	/* ---------- tab: templates ---------- */
 	/** A design as in the Designer: blueprint, module tiles with the game's pictures, clicks and the main stats. */
 	/* Designs and templates added to a guide before the pictures existed (or while the game data was not loaded)
@@ -902,6 +996,13 @@
 			(g.generals || []).forEach((s) => L.push('- **' + s.name + '** (' + commanderLine(s) + (s.traits && s.traits.length ? '; ' + s.traits.join(', ') : '') + ')' + (s.note ? ' - ' + s.note.replace(/\n+/g, ' ') : '')));
 			L.push('');
 		}
+		if ((g.production || []).length || g.productionNote) {
+			L.push('## Production', '');
+			if (g.productionNote) L.push(g.productionNote, '');
+			if ((g.production || []).length) L.push(factoryLine(g), '');
+			(g.production || []).forEach((l, i) => L.push((i + 1) + '. **' + l.name + '** (' + lineText(l) + ')' + (l.note ? ' - ' + l.note.replace(/\n+/g, ' ') : '')));
+			L.push('');
+		}
 		if (g.images.length) { L.push('## Images', ''); g.images.forEach((im) => L.push('- **' + (im.title || 'Picture') + '**' + (im.caption ? ' - ' + im.caption : ''))); L.push('', '*The pictures are in the web page export.*', ''); }
 		return L.filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n');
 	}
@@ -946,6 +1047,11 @@
 			if (g.generalsNote) L.push(mdToBB(g.generalsNote));
 			if ((g.generals || []).length) { L.push('[list]'); g.generals.forEach((s) => L.push('[*][b]' + s.name + '[/b] (' + commanderLine(s) + ')' + (s.note ? ' - ' + s.note.replace(/\n+/g, ' ') : ''))); L.push('[/list]'); }
 		}
+		if ((g.production || []).length || g.productionNote) {
+			L.push('', '[h2]Production[/h2]');
+			if (g.productionNote) L.push(mdToBB(g.productionNote));
+			if ((g.production || []).length) { L.push(factoryLine(g), '[olist]'); g.production.forEach((l) => L.push('[*][b]' + l.name + '[/b] (' + lineText(l) + ')' + (l.note ? ' - ' + l.note.replace(/\n+/g, ' ') : ''))); L.push('[/olist]'); }
+		}
 		if (g.images.length) { L.push('', '[h2]Images[/h2]', '[list]'); g.images.forEach((im) => L.push('[*][b]' + (im.title || 'Picture') + '[/b]' + (im.caption ? ' - ' + im.caption : ''))); L.push('[/list]'); }
 		return L.join('\n');
 	}
@@ -969,6 +1075,7 @@
 		const research = (g.research || []).length || g.researchNote ? '<h2>Research</h2>' + mdToHtml(g.researchNote) + (g.research || []).map((s, i) => picked(s, i, [s.folderName, s.year || ''].filter(Boolean).join(' · '))).join('') : '';
 		const agency = (g.agency || []).length || g.agencyNote ? '<h2>Intelligence agency</h2>' + mdToHtml(g.agencyNote) + (g.agency || []).map((s, i) => picked(s, i, s.levels > 1 ? 'level ' + s.level : '')).join('') : '';
 		const generals = (g.generals || []).length || g.generalsNote ? '<h2>Commanders</h2>' + mdToHtml(g.generalsNote) + (g.generals || []).map((s, i) => picked(s, i, [commanderLine(s)].concat(s.traits || []).join(' · '))).join('') : '';
+		const production = (g.production || []).length || g.productionNote ? '<h2>Production</h2>' + mdToHtml(g.productionNote) + ((g.production || []).length ? '<p class="lead">' + esc(factoryLine(g)) + '</p>' : '') + (g.production || []).map((l, i) => picked(l, i, lineText(l))).join('') : '';
 		const tpl = (s) => '<div class="card"><h3>' + esc(s.name) + '</h3><div class="tg">' + s.rows.map((r) => '<div>' + r.map(cell).join('') + '</div>').join('') + '<div class="sup">Support ' + s.support.map(cell).join('') + '</div></div><small>' + esc(s.summary) + '</small>' + (s.note ? '<p>' + esc(s.note) + '</p>' : '') + '</div>';
 		/* in the text a picture shows only its caption; the leftover pictures at the end also show their title */
 		const figure = (im, inText) => '<figure>' + (data[im.id] ? '<img src="' + data[im.id] + '" alt="' + esc(im.title) + '">' : '') +
@@ -982,7 +1089,7 @@
 			(g.focus.length ? '<h2>Focus order</h2>' + focus : '') + (g.tanks.length ? '<h2>Tank designs</h2>' + g.tanks.map(design).join('') : '') + (g.ships.length ? '<h2>Ship designs</h2>' + g.ships.map(design).join('') : '') +
 			(g.templates.length ? '<h2>Division templates</h2>' + g.templates.map(tpl).join('') : '') +
 			((g.mio || []).length ? '<h2>Military industrial organizations</h2>' + g.mio.map(mio).join('') : '') +
-			((g.doctrines || []).length ? '<h2>Doctrines</h2>' + g.doctrines.map(doc).join('') : '') + research + agency + generals + '</main></body></html>';
+			((g.doctrines || []).length ? '<h2>Doctrines</h2>' + g.doctrines.map(doc).join('') : '') + research + agency + generals + production + '</main></body></html>';
 	}
 
 	function exportMenu(anchor, g) {

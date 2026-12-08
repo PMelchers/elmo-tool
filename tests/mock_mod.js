@@ -108,6 +108,7 @@ window.FB_MOCK = (function () {
 		put('common/technologies/elmo_tech.txt', 'technologies = { elmo_gun = { start_year = 1939 folder = { name = infantry_folder position = { x = 4 y = 6 } } } }');
 		put('descriptor.mod', 'name="Test mod"\nreplace_path="common/characters"\n');
 		put('common/characters/elmo_characters.txt', 'characters = { GER_mod_general = { name = "Mod General" portraits = { army = { large = "gfx/leaders/GER/mod.dds" } } corps_commander = { skill = 3 } } }');
+		put('common/units/equipment/elmo_equipment.txt', 'equipments = { elmo_rifle = { build_cost_ic = 1 type = infantry } }');
 		window.__root = root;
 		return root;
 	}

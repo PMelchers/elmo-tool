@@ -98,7 +98,7 @@ Opening a mod also lists its MIOs (`common/military_industrial_organization/orga
 
 ## Research, agency and commanders in guides
 
-Every guide has a **Research** tab and an **Agency** tab. In Research, click technologies in the game's research trees (base game with the helper, plus the open mod) in the order to research them and write why. In Agency, write what to do with the intelligence agency and click the upgrades in the order to buy them. In **Commanders**, pick the field marshals, generals and admirals to use (portraits, skills and traits from the game or your mod) and write what each is for. All three are part of all exports. A mod that replaces game folders (`replace_path` in `descriptor.mod`) shows only its own content there.
+Every guide has a **Research** tab and an **Agency** tab. In Research, click technologies in the game's research trees (base game with the helper, plus the open mod) in the order to research them and write why. In Agency, write what to do with the intelligence agency and click the upgrades in the order to buy them. In **Commanders**, pick the field marshals, generals and admirals to use (portraits, skills and traits from the game or your mod) and write what each is for. In **Production**, add production lines like in the game: what to build, how many military factories or dockyards, and which organization to put on the line, with resources and a rough output estimate. All of these are part of all exports. A mod that replaces game folders (`replace_path` in `descriptor.mod`) shows only its own content there.
 
 ## Doctrines
 

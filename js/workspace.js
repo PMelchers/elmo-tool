@@ -98,7 +98,7 @@
 			try { mioDir = await (await common.getDirectoryHandle('military_industrial_organization')).getDirectoryHandle('organizations'); } catch (e) { mioDir = null; }
 		} catch (e) { /* no common folder */ }
 		let hasData = false;
-		for (const p of ['common/technologies', 'common/characters']) { try { let d = dir; for (const s of p.split('/')) d = await d.getDirectoryHandle(s); hasData = true; } catch (e) { /* not there */ } }
+		for (const p of ['common/technologies', 'common/characters', 'common/units']) { try { let d = dir; for (const s of p.split('/')) d = await d.getDirectoryHandle(s); hasData = true; } catch (e) { /* not there */ } }
 		if (!nf && !mioDir && !docDir && !hasData) throw new Error('That folder has no common/national_focus, military_industrial_organization, doctrines, technologies or characters folder. Pick the mod\'s root folder (the one with descriptor.mod).');
 		const found = [], mioFound = [];
 		if (nf) await walk(nf, 'common/national_focus/', found, 0, (n) => /\.txt$/i.test(n));
@@ -137,6 +137,14 @@
 		const replacePaths = new Set();   // folders of the base game the mod switches off
 		const descriptor = await tryRead(dir, 'descriptor.mod');
 		if (descriptor) descriptor.replace(/^\s*replace_path\s*=\s*"([^"]+)"/gm, (m, p) => { replacePaths.add(p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()); return m; });
+		const productionFiles = {};   // equipment and equipment groups: path -> text
+		for (const [path, re] of (FB.production ? FB.production.DIRS : [])) {
+			let d = dir;
+			try { for (const p of path.split('/')) d = await d.getDirectoryHandle(p); } catch (e) { continue; }
+			const pf = [];
+			await walk(d, path + '/', pf, 0, (n) => re.test(n));
+			for (const f of pf) { say('Reading equipment…'); productionFiles[f.path] = await readText(f.handle); }
+		}
 		const commanderFiles = {};   // characters, leader traits and country histories: path -> text
 		for (const [path, re] of (FB.commanders ? FB.commanders.DIRS : [])) {
 			let d = dir;
@@ -172,7 +180,7 @@
 		}
 		trees.sort((a, b) => (a.kind === 'mio' ? 1 : 0) - (b.kind === 'mio' ? 1 : 0) || (a.tag || '~').localeCompare(b.tag || '~') || String(a.id).localeCompare(String(b.id)));
 		if (FB.state.project.focuses.length && FB.isChanged(FB.state.project, FB.state.baseline) && !ws.active && !confirm('You have unsaved changes in the open project. Opening a mod replaces it. Continue?')) return null;
-		Object.assign(ws, { active: true, name: opts.name || dir.name, dir, files, trees, doctrineFiles, researchFiles, commanderFiles, replacePaths, loc, locFiles, locIndex, current: null, projects: {}, baselines: {}, stats: {}, versions: [], sharedBlocks: shared,
+		Object.assign(ws, { active: true, name: opts.name || dir.name, dir, files, trees, doctrineFiles, researchFiles, commanderFiles, productionFiles, replacePaths, loc, locFiles, locIndex, current: null, projects: {}, baselines: {}, stats: {}, versions: [], sharedBlocks: shared,
 			serverMode: !!opts.server, path: opts.path || '',
 			backupDir: opts.server && FB.server.info ? FB.server.dir(FB.server.info.backupRoot, 'Focus Builder backups') : null });
 		if (FB.spirits) FB.spirits.load(ws, ideaFiles);

@@ -587,3 +587,49 @@ body.gd-picking .node:hover { border-color: var(--accent); }
 .cmd-traits i{font-style:normal;font-size:10.5px;padding:1px 5px;border:1px solid #46525e;border-radius:3px;color:#c8d2db}
 .cmd-ord{position:absolute;right:6px;top:6px;width:20px;height:20px;font-size:11px}
 .gd-step .cmd-pic{width:44px;height:56px}
+
+/* ---------- guides: production lines, like the game's production screen ---------- */
+.prd-top{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;padding:10px 12px;background:#15191e;border:1px solid var(--line,#333d47);border-radius:8px;margin-bottom:8px}
+.prd-total{display:flex;align-items:center;gap:6px;font-size:13px;color:#98a5b1}
+.prd-total b{color:#8fbf5f}
+.prd-total.over b{color:#e0685c}
+.prd-top input.prd-num,.prd-need input.prd-num{width:74px;flex:none}
+.prd-res{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.prd-res:empty{display:none}
+.prd-res span,.prd-need span{font-size:11.5px;padding:2px 7px;background:#232a31;border:1px solid #46525e;border-radius:3px;color:#c8d2db}
+.prd-add{flex-wrap:wrap}
+.prd-line{flex:none;background:#262b24;border:1px solid #4a4f3c;border-radius:6px;margin-bottom:8px;padding:6px 8px}
+.prd-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.prd-head .gd-num{width:22px;height:22px;font-size:11px}
+.prd-name{flex:1;min-width:140px}
+.prd-mio{display:flex;align-items:center;gap:6px;max-width:220px;padding:2px 8px;min-height:30px;background:#1b2026;border:1px dashed #5a6572;border-radius:4px;color:#c8d2db;cursor:pointer;font:inherit;font-size:12px}
+.prd-mio.on{border-style:solid;border-color:#d8c27a}
+.prd-mio span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prd-count{display:flex;align-items:center;gap:4px}
+.prd-count input{width:58px;flex:none;text-align:center}
+.prd-step{min-width:28px;height:26px;padding:0 6px;background:#3a3f34;border:1px solid #60684c;border-radius:3px;color:#eadfc2;cursor:pointer;font:600 12px inherit}
+.prd-step:hover{border-color:#d8c27a}
+.prd-body{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:6px 0}
+.prd-item{width:230px;display:flex;flex-direction:column;background:#1b2026;border:1px solid #3a444e;border-radius:4px;overflow:hidden}
+.prd-rate{display:flex;justify-content:space-between;gap:6px;padding:3px 6px;font-size:12px;background:#223026}
+.prd-rate span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prd-rate b{color:#8fbf5f;white-space:nowrap}
+.prd-pic{position:relative;display:flex;align-items:center;justify-content:center;flex:none;color:#6d7a86;min-height:44px}
+.prd-item .prd-pic{height:64px}
+.prd-img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:contain}
+.prd-img:not([hidden]){background:#1b2026}
+.prd-quick{display:flex;flex-direction:column;justify-content:center;gap:6px}
+.prd-grid{display:grid;grid-template-columns:repeat(5,30px);grid-auto-rows:26px;gap:2px;align-content:center;position:relative}
+.prd-grid>span{display:flex;align-items:center;justify-content:center;background:#1b2026;border:1px solid #333d47;border-radius:2px;color:#333d47}
+.prd-grid>span.on{color:#8fbf5f;border-color:#4d5e3c}
+.prd-grid b{position:absolute;right:-34px;bottom:4px;font-size:12px;color:#8fbf5f}
+.prd-need{display:flex;flex-direction:column;gap:4px;align-items:flex-start;justify-content:center;margin-left:26px}
+.prd-need label{display:flex;align-items:center;gap:5px;font-size:12px;color:#98a5b1}
+.prd-picker{display:flex;flex-direction:column;gap:8px;width:min(640px,80vw)}
+.prd-picklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;max-height:55vh;overflow:auto;align-content:start}
+.prd-pickrow{display:flex;align-items:center;gap:8px;text-align:left;padding:5px 8px;background:#232a31;border:1px solid #46525e;border-radius:5px;color:#dde5ec;cursor:pointer;font:inherit}
+.prd-pickrow:hover{border-color:#d8c27a}
+.prd-pickrow .prd-pic{width:70px;height:40px}
+.prd-pickrow>span:last-child{display:flex;flex-direction:column;min-width:0}
+.prd-pickrow small{font-size:11.5px;color:#98a5b1}
+.prd-all{display:flex;align-items:center;gap:6px;font-size:13px;color:#98a5b1}
