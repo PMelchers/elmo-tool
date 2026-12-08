@@ -581,7 +581,7 @@
 		if (pics) jobs.push(FB.gfx.load());
 		Promise.all(jobs).then(() => { if (G.tab === tab && FB.modes.current === 'guides' && (!wasReady || R.sig !== before || (pics && FB.gfx.ready))) render(); }, () => null);
 	};
-	const guideText = (g, key, label, ph) => h('label', { class: 'fld' }, h('span', { class: 'fld-l' }, label), h('textarea', { rows: key === 'agencyNote' ? 10 : 3, class: 'gd-note gd-long', value: g[key] || '', placeholder: ph, oninput: (e) => { g[key] = e.target.value; save(g); } }));
+	const guideText = (g, key, label, ph) => h('label', { class: 'fld' }, h('span', { class: 'fld-l' }, label), h('textarea', { rows: 10, class: 'gd-note gd-long', value: g[key] || '', placeholder: ph, oninput: (e) => { g[key] = e.target.value; save(g); } }));
 	function researchTab(pane, g) {
 		const R = FB.research;
 		if (!Array.isArray(g.research)) g.research = [];

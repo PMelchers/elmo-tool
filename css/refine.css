@@ -539,7 +539,7 @@ body.gd-picking .node:hover { border-color: var(--accent); }
 @media (max-width: 1100px) { .doc-wrap { grid-template-columns: 1fr; } .doc-wrap .mio-side { border-left: 0; border-top: 2px solid #4b4430; } }
 
 /* ---------- guides: research tree and intelligence agency ---------- */
-.gd-long{width:100%;resize:vertical;min-height:60px;line-height:1.5}
+.gd-long{width:100%;flex:none;resize:vertical;min-height:220px;max-height:70vh;field-sizing:content;line-height:1.5}
 .res-folders{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .res-wrap{overflow:auto;max-height:560px;min-height:200px;flex:none;background:#15191e;border:1px solid var(--line,#333d47);border-radius:8px;padding:6px;margin-bottom:12px}
 .res-canvas{position:relative}
