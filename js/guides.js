@@ -479,10 +479,21 @@
 		const inGuide = new Set(g.mio.map((p) => p.id));
 		pane.appendChild(h('div', { class: 'gd-bar' }, FB.icon('factory', 15), h('b', {}, 'Add an organization'),
 			h('button', { class: 'dzf-btn', onclick: () => FB.modes.set('mios') }, FB.icon('factory', 14), 'Open MIOs')));
-		pane.appendChild(h('div', { class: 'gd-mio-orgs' }, orgs.length ? orgs.filter((o) => !inGuide.has(o.id)).slice(0, 80).map((o) => h('button', { class: 'gd-mio-org', title: o.id + (o.src === 'mod' ? ' (your mod)' : ''), onclick: () => { g.mio.push(mioPlan(o)); save(g); render(); } },
-			M.logo(M.iconOf(o), 30), h('span', {}, o.name), h('small', {}, o.tags.length ? o.tags.join(', ') : 'generic')))
-			: h('span', { class: 'muted small' }, M && M.loading ? 'Reading organizations…' : 'No organizations found.')));
-		pane.appendChild(h('p', { class: 'muted small' }, (g.tag ? 'Organizations ' + natLabel(g.tag) + ' can get (its own first, then the generic ones). ' : 'Choose the nation of this guide to see only its organizations. ') +
+		// organizations only show while searching: a nation can get far too many to list them all
+		const found = h('div', { class: 'gd-mio-orgs' });
+		const find = (text) => {
+			const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+			found.innerHTML = '';
+			if (!words.length) return;
+			const hits = orgs.filter((o) => { const hay = (o.name + ' ' + o.id + ' ' + (o.tags.length ? o.tags.join(' ') : 'generic')).toLowerCase(); return !inGuide.has(o.id) && words.every((w) => hay.includes(w)); });
+			hits.slice(0, 30).forEach((o) => found.appendChild(h('button', { class: 'gd-mio-org', title: o.id + (o.src === 'mod' ? ' (your mod)' : ''), onclick: () => { g.mio.push(mioPlan(o)); save(g); render(); } },
+				M.logo(M.iconOf(o), 30), h('span', {}, o.name), h('small', {}, o.tags.length ? o.tags.join(', ') : 'generic'))));
+			if (!hits.length) found.appendChild(h('span', { class: 'muted small' }, 'No organization matches “' + text.trim() + '”.'));
+			else if (hits.length > 30) found.appendChild(h('span', { class: 'muted small' }, (hits.length - 30) + ' more, type a bit more to narrow it down.'));
+		};
+		if (orgs.length) pane.append(h('input', { type: 'search', class: 'gd-mio-search', placeholder: 'Search organizations… (name or “generic”)', oninput: (e) => find(e.target.value) }), found);
+		else pane.appendChild(h('span', { class: 'muted small' }, M && M.loading ? 'Reading organizations…' : 'No organizations found.'));
+		pane.appendChild(h('p', { class: 'muted small' }, (g.tag ? 'The search finds the organizations ' + natLabel(g.tag) + ' can get. ' : 'Choose the nation of this guide to search only its organizations. ') +
 			'Click the traits in the order to take them (click again to take one out), then write why.' + (M && !M.list.length && !M.loading ? ' Open your mod in the Trees tab (and start with the helper for the base game) to load organizations.' : '')));
 		if (M && !M.ready && !M.loading) M.load(false).then(() => { if (G.tab === 'mio') render(); });
 		if (!g.mio.length) pane.appendChild(h('div', { class: 'tp-empty' }, 'No organizations in this guide yet.'));
