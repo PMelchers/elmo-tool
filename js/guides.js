@@ -635,8 +635,19 @@
 			const at = g.generals.findIndex((s) => s.id === c.id);
 			if (at >= 0) g.generals.splice(at, 1);
 			else g.generals.push({ id: c.id, name: c.name, role: c.role, icon: keepPic(C.spriteOf(c)), skill: c.skill, stats: c.stats.slice(), traits: c.traitList.map((t) => t.name).slice(0, 12), note: '' });
+			const top = () => { const el = body.querySelector('.cmd-list'); return el ? el.getBoundingClientRect().top : 0; };
+			const before = top();
 			save(g); render();
+			if (root) root.scrollTop += top() - before;
 		};
+		const list = h('div', { class: 'gd-order' }, h('div', { class: 'dzf-phd' }, 'Your commanders'));
+		if (!g.generals.length) list.appendChild(h('div', { class: 'tp-empty' }, 'Nobody picked yet.'));
+		g.generals.forEach((s, i) => list.appendChild(h('div', { class: 'gd-step' }, h('span', { class: 'gd-num' }, i + 1), C ? C.pic(s.icon) : null,
+			h('div', { class: 'gd-stepb' },
+				h('div', { class: 'gd-steph' }, h('input', { type: 'text', value: s.name, oninput: (e) => { s.name = e.target.value; save(g); } }), h('span', { class: 'gd-weeks' }, commanderLine(s)), rowTools(g.generals, i, g)),
+				s.traits && s.traits.length ? h('small', { class: 'muted' }, s.traits.join(' · ')) : null,
+				noteBox(s, g, 'What is this commander for?')))));
+		pane.appendChild(list);
 		if (C && C.list.length) {
 			const all = g.tag ? C.forNation(g.tag) : C.list;
 			const grid = h('div', { class: 'cmd-list' });
@@ -659,14 +670,6 @@
 			draw();
 			pane.appendChild(grid);
 		} else pane.appendChild(h('div', { class: 'tp-empty' }, C && C.loading ? 'Reading commanders…' : 'No commanders found. Start Elmo tool with the helper for the base game, or open a mod that has common/characters.'));
-		const list = h('div', { class: 'gd-order' }, h('div', { class: 'dzf-phd' }, 'Your commanders'));
-		if (!g.generals.length) list.appendChild(h('div', { class: 'tp-empty' }, 'Nobody picked yet.'));
-		g.generals.forEach((s, i) => list.appendChild(h('div', { class: 'gd-step' }, h('span', { class: 'gd-num' }, i + 1), C ? C.pic(s.icon) : null,
-			h('div', { class: 'gd-stepb' },
-				h('div', { class: 'gd-steph' }, h('input', { type: 'text', value: s.name, oninput: (e) => { s.name = e.target.value; save(g); } }), h('span', { class: 'gd-weeks' }, commanderLine(s)), rowTools(g.generals, i, g)),
-				s.traits && s.traits.length ? h('small', { class: 'muted' }, s.traits.join(' · ')) : null,
-				noteBox(s, g, 'What is this commander for?')))));
-		pane.appendChild(list);
 	}
 	const commanderLine = (s) => ((FB.commanders && FB.commanders.ROLES[s.role]) || 'General') + ' · skill ' + (s.skill || 0);
 
